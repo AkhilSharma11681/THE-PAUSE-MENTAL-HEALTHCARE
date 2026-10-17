@@ -1,0 +1,22 @@
+// This is your Prisma schema file.
+// Learn more: https://pris.ly/d/prisma-schema
+// DATABASE_URL is read from .env.local -- never hardcode secrets here.
+// Run `prisma migrate dev` only when explicitly instructed.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Placeholder model -- exists only so `prisma generate` can produce client types.
+// Real models will be added in subsequent tasks.
+model Placeholder {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+
+  @@map("_placeholder")
+}
