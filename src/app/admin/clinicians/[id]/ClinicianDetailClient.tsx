@@ -2,9 +2,12 @@
 
 import React, { useState, useTransition } from "react";
 import { updateClinicianRegistration, transitionClinicianStatus } from "@/app/admin/actions";
+import { formatVerificationStatus } from "@/modules/clinicians";
 import type { ClinicianAction } from "@/modules/clinicians";
+import type { VerificationStatus } from "@prisma/client";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Alert } from "@/components/ui/Alert";
 
 interface ClinicianDetailClientProps {
   profileId: string;
@@ -57,7 +60,7 @@ export function ClinicianDetailClient({
       if (!res.success) {
         setErrorMessage(res.error || "Failed to update registration details.");
       } else {
-        setSuccessMessage("Registration details saved successfully.");
+        setSuccessMessage("Details saved.");
       }
     });
   };
@@ -75,7 +78,15 @@ export function ClinicianDetailClient({
       if (!res.success) {
         setErrorMessage(res.error || `Failed to perform ${action}.`);
       } else {
-        setSuccessMessage(`Clinician status updated via ${action}.`);
+        if (action === "VERIFY") {
+          setSuccessMessage("Clinician verified.");
+        } else if (action === "SUSPEND") {
+          setSuccessMessage("Clinician suspended.");
+        } else if (action === "REJECT") {
+          setSuccessMessage("Clinician rejected.");
+        } else if (action === "REACTIVATE") {
+          setSuccessMessage("Clinician reactivated.");
+        }
       }
     });
   };
@@ -83,21 +94,11 @@ export function ClinicianDetailClient({
   return (
     <div className="space-y-8">
       {errorMessage && (
-        <div
-          role="alert"
-          className="p-4 rounded-md bg-red-950/20 border border-red-900/40 text-red-300 text-sm"
-        >
-          {errorMessage}
-        </div>
+        <Alert variant="warning">{errorMessage}</Alert>
       )}
 
       {successMessage && (
-        <div
-          role="status"
-          className="p-4 rounded-md bg-emerald-950/20 border border-emerald-900/40 text-emerald-300 text-sm"
-        >
-          {successMessage}
-        </div>
+        <Alert variant="success">{successMessage}</Alert>
       )}
 
       {/* Registration Details Form */}
@@ -144,7 +145,7 @@ export function ClinicianDetailClient({
               label="Registration Number (Psychiatrists)"
               value={registrationNumber}
               onChange={(e) => setRegistrationNumber(e.target.value)}
-              placeholder="e.g. MCI/12345"
+              placeholder="e.g. registration number"
               className="w-full"
             />
           </div>
@@ -161,7 +162,10 @@ export function ClinicianDetailClient({
           Verification Actions
         </h2>
         <p className="text-sm text-[var(--color-text-muted)]">
-          Current status: <span className="font-semibold text-[var(--color-text)]">{status}</span>
+          Current status:{" "}
+          <span className="font-semibold text-[var(--color-text)]">
+            {formatVerificationStatus(status as VerificationStatus)}
+          </span>
         </p>
 
         <div className="flex flex-wrap gap-3 pt-2">

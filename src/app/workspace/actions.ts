@@ -1,0 +1,176 @@
+"use server";
+
+import { z } from "zod";
+import { db } from "@/lib/db";
+import { requireRole } from "@/modules/auth";
+import { rulesOverlap } from "@/modules/availability";
+import { revalidatePath } from "next/cache";
+
+const timeStringSchema = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):([0-5]\d)$/, "Time must be in 24-hour HH:MM format");
+
+const addRuleSchema = z
+  .object({
+    dayOfWeek: z.coerce.number().int().min(0).max(6),
+    startTime: timeStringSchema,
+    endTime: timeStringSchema,
+  })
+  .strict();
+
+function parseTimeToMinutes(timeStr: string): number {
+  const [h, m] = timeStr.split(":").map(Number);
+  return h * 60 + m;
+}
+
+export async function addAvailabilityRule(
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  const user = await requireRole(["CLINICIAN"]);
+
+  const clinicianProfile = await db.clinicianProfile.findUnique({
+    where: { userId: user.id, deletedAt: null },
+    select: { id: true },
+  });
+
+  if (!clinicianProfile) {
+    return { success: false, error: "Clinician profile not found." };
+  }
+
+  const raw = {
+    dayOfWeek: formData.get("dayOfWeek"),
+    startTime: formData.get("startTime"),
+    endTime: formData.get("endTime"),
+  };
+
+  const parsed = addRuleSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid day or time format." };
+  }
+
+  const { dayOfWeek, startTime, endTime } = parsed.data;
+  const startMinute = parseTimeToMinutes(startTime);
+  const endMinute = parseTimeToMinutes(endTime);
+
+  if (startMinute === endMinute) {
+    return { success: false, error: "Start time and end time cannot be equal." };
+  }
+
+  if (startMinute < 0 || startMinute > 1439 || endMinute < 0 || endMinute > 1439) {
+    return { success: false, error: "Minutes must be between 0 and 1439." };
+  }
+
+  const newRuleInput = { dayOfWeek, startMinute, endMinute };
+
+  // Check overlap against existing active rules of this clinician
+  const existingRules = await db.availabilityRule.findMany({
+    where: {
+      clinicianProfileId: clinicianProfile.id,
+      isActive: true,
+    },
+    select: {
+      id: true,
+      dayOfWeek: true,
+      startMinute: true,
+      endMinute: true,
+    },
+  });
+
+  for (const existing of existingRules) {
+    if (rulesOverlap(existing, newRuleInput)) {
+      return {
+        success: false,
+        error: "This availability rule overlaps with an existing rule.",
+      };
+    }
+  }
+
+  await db.availabilityRule.create({
+    data: {
+      clinicianProfileId: clinicianProfile.id,
+      dayOfWeek,
+      startMinute,
+      endMinute,
+      isActive: true,
+    },
+  });
+
+  revalidatePath("/workspace/availability");
+  return { success: true };
+}
+
+export async function deleteAvailabilityRule(
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  const user = await requireRole(["CLINICIAN"]);
+
+  const clinicianProfile = await db.clinicianProfile.findUnique({
+    where: { userId: user.id, deletedAt: null },
+    select: { id: true },
+  });
+
+  if (!clinicianProfile) {
+    return { success: false, error: "Clinician profile not found." };
+  }
+
+  const ruleId = formData.get("ruleId")?.toString();
+  if (!ruleId) {
+    return { success: false, error: "Rule ID is required." };
+  }
+
+  await db.availabilityRule.deleteMany({
+    where: {
+      id: ruleId,
+      clinicianProfileId: clinicianProfile.id,
+    },
+  });
+
+  revalidatePath("/workspace/availability");
+  return { success: true };
+}
+
+const preferencesSchema = z
+  .object({
+    acceptsNewPatients: z.boolean(),
+    sessionDurationMinutes: z.coerce.number().refine((n) => [30, 45, 50, 60].includes(n), {
+      message: "Session duration must be 30, 45, 50, or 60 minutes",
+    }),
+  })
+  .strict();
+
+export async function updateClinicianPreferences(
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  const user = await requireRole(["CLINICIAN"]);
+
+  const clinicianProfile = await db.clinicianProfile.findUnique({
+    where: { userId: user.id, deletedAt: null },
+    select: { id: true },
+  });
+
+  if (!clinicianProfile) {
+    return { success: false, error: "Clinician profile not found." };
+  }
+
+  const raw = {
+    acceptsNewPatients: formData.get("acceptsNewPatients") === "on",
+    sessionDurationMinutes: formData.get("sessionDurationMinutes"),
+  };
+
+  const parsed = preferencesSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid preferences input." };
+  }
+
+  await db.clinicianProfile.update({
+    where: { id: clinicianProfile.id },
+    data: {
+      acceptsNewPatients: parsed.data.acceptsNewPatients,
+      sessionDurationMinutes: parsed.data.sessionDurationMinutes,
+    },
+  });
+
+  revalidatePath("/workspace/availability");
+  revalidatePath("/workspace");
+  return { success: true };
+}

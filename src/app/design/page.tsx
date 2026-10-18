@@ -51,7 +51,7 @@ export default function DesignPage() {
           </h1>
           <p className="text-sm sm:text-base text-[var(--color-text-muted)] max-w-2xl leading-relaxed">
             Platform UI guidelines for <strong>THE PAUSE</strong>. Rules: calm, human, plain language.
-            No gradients, no glow, no shadows heavier than a 1px border look, no stock imagery, no emoji, slow minimal motion.
+            Flat colors only, no glow, no shadows heavier than a 1px border look, no stock imagery, no emoji, slow minimal motion.
           </p>
         </header>
 

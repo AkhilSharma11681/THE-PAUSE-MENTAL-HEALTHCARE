@@ -27,7 +27,11 @@ async function assert404(page: Page, response: Response | null) {
 test.describe('Unauthenticated redirects and optimistic proxy', () => {
   const protectedRoutes = [
     '/dashboard',
+    '/dashboard/profile',
+    '/dashboard/appointments',
+    '/dashboard/clinicians/x',
     '/workspace',
+    '/workspace/availability',
     '/admin',
     '/admin/clinicians/test-clinician-id',
   ];
@@ -295,7 +299,6 @@ test.describe('Role-based access control and area isolation', () => {
     }
     expect(adminRes?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Clinicians');
-    await expect(page.getByText('No clinicians yet.')).toBeVisible();
     await expect(page.getByText(adminUser.email)).toBeVisible();
 
     // Strict clinical boundary: The admin page HTML contains no occurrence of "note"

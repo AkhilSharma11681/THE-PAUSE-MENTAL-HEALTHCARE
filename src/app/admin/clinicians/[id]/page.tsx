@@ -2,7 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireRole } from "@/modules/auth";
-import { canTransition, formatClinicianType } from "@/modules/clinicians";
+import {
+  canTransition,
+  formatClinicianType,
+  formatVerificationStatus,
+} from "@/modules/clinicians";
 import { ClinicianDetailClient } from "./ClinicianDetailClient";
 
 interface ClinicianDetailPageProps {
@@ -68,7 +72,8 @@ export default async function ClinicianDetailPage({
           {profile.user.name}
         </h1>
         <p className="text-sm text-[var(--color-text-muted)] mt-1">
-          {formatClinicianType(profile.type)} · Status: {profile.verificationStatus}
+          {formatClinicianType(profile.type)} · Status:{" "}
+          {formatVerificationStatus(profile.verificationStatus)}
         </p>
         {profile.verifiedAt && profile.verifiedByAdmin && (
           <p className="text-xs text-[var(--color-text-muted)] mt-1">

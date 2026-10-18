@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireRole } from "@/modules/auth";
 import { db } from "@/lib/db";
 import { formatClinicianType } from "@/modules/clinicians";
@@ -48,6 +49,21 @@ export default async function DashboardPage() {
         </p>
       )}
 
+      <div className="mt-4 flex gap-4 text-sm">
+        <Link
+          href="/dashboard/profile"
+          className="text-[var(--color-primary)] hover:underline"
+        >
+          Your profile
+        </Link>
+        <Link
+          href="/dashboard/appointments"
+          className="text-[var(--color-primary)] hover:underline"
+        >
+          Your appointments
+        </Link>
+      </div>
+
       <section className="mt-12 pt-8 border-t border-[var(--color-border)]">
         <h2 className="font-heading text-xl text-[var(--color-primary)] font-semibold mb-4">
           Our clinicians
@@ -63,9 +79,12 @@ export default async function DashboardPage() {
                 key={clinician.id}
                 className="p-4 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1"
               >
-                <span className="font-medium text-[var(--color-text)]">
+                <Link
+                  href={`/dashboard/clinicians/${clinician.id}`}
+                  className="font-medium text-[var(--color-primary)] hover:underline"
+                >
                   {clinician.user.name}
-                </span>
+                </Link>
                 <span className="text-sm text-[var(--color-text-muted)]">
                   {formatClinicianType(clinician.type)}
                 </span>

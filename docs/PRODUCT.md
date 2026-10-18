@@ -62,3 +62,38 @@ The following capabilities are explicitly out of scope for V1 and marked for sub
 
 - [ ] consent capture, privacy policy, terms, lawyer review.
 
+---
+
+## 5. Business rules to confirm
+
+The following operational and scheduling rules are implemented in code and require founder review and commercial confirmation:
+
+1. **Minimum lead time (`MIN_LEAD_MINUTES = 120`)**:
+   - Patients cannot book appointments starting less than 2 hours (120 minutes) from the time of booking.
+   - Prevents unnotified last-minute appointments for clinicians.
+
+2. **Booking horizon (`MAX_DAYS_AHEAD = 14`)**:
+   - Availability windows and generated slots are published up to 14 days in advance from the current date.
+   - Limits stale or unattended long-horizon schedule bookings.
+
+3. **Maximum active bookings (`MAX_ACTIVE_BOOKINGS_PER_PATIENT = 3`)**:
+   - A single patient may hold a maximum of 3 upcoming confirmed appointments simultaneously.
+   - Prevents calendar hoarding or mass bookings.
+
+4. **Slot stepping equals session duration**:
+   - Slots start at the clinician's availability window start and step forward strictly by `sessionDurationMinutes` (30, 45, 50, or 60 minutes).
+   - Only slots fitting entirely within the availability window are generated.
+
+5. **Free bookings while `sessionPricePaise` is 0**:
+   - Appointments with `sessionPricePaise = 0` are confirmed immediately without a payment requirement.
+
+6. **No payments yet**:
+   - Booking is refused for clinicians whose `sessionPricePaise > 0` ("Payment is not available yet") until payment gateway integration is completed.
+
+7. **No cancellation policy or refunds yet**:
+   - Patients can cancel future confirmed appointments freely; no cancellation fees, penalty windows, or refund calculations are applied at this stage.
+
+8. **Joining details placeholder**:
+   - Confirmed appointments display `[Joining details to be added]` until video conferencing links and physical clinic room dispatching are integrated.
+
+

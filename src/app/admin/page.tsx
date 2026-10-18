@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/modules/auth";
-import { formatClinicianType } from "@/modules/clinicians";
+import {
+  formatClinicianType,
+  formatVerificationStatus,
+  getRegistrationStatus,
+} from "@/modules/clinicians";
 
 // Strict clinical boundary: The admin area must not contain any UI, route, query, or import
 // that reads or renders clinical data.
@@ -18,6 +22,7 @@ export default async function AdminPage() {
       type: true,
       verificationStatus: true,
       rciNumber: true,
+      registrationBody: true,
       registrationNumber: true,
       user: {
         select: {
@@ -72,11 +77,7 @@ export default async function AdminPage() {
               </tr>
             ) : (
               clinicians.map((clinician) => {
-                const hasRegistration = Boolean(
-                  (clinician.rciNumber && clinician.rciNumber.trim().length > 0) ||
-                  (clinician.registrationNumber && clinician.registrationNumber.trim().length > 0)
-                );
-                const regStatus = hasRegistration ? "RCI on file" : "Not on file";
+                const regStatus = getRegistrationStatus(clinician);
 
                 return (
                   <tr
@@ -94,7 +95,7 @@ export default async function AdminPage() {
                     </td>
                     <td className="p-3 text-[var(--color-text-muted)]">
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-[var(--color-border)]">
-                        {clinician.verificationStatus}
+                        {formatVerificationStatus(clinician.verificationStatus)}
                       </span>
                     </td>
                     <td className="p-3">

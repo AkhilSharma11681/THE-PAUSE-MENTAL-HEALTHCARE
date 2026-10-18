@@ -79,3 +79,43 @@ export function formatClinicianType(type: ClinicianType): string {
       return type;
   }
 }
+
+export function formatVerificationStatus(status: VerificationStatus): string {
+  switch (status) {
+    case "VERIFIED":
+      return "Verified";
+    case "PENDING":
+      return "Pending";
+    case "SUSPENDED":
+      return "Suspended";
+    case "REJECTED":
+      return "Rejected";
+    default:
+      return status;
+  }
+}
+
+export function getRegistrationStatus(profile: {
+  type: ClinicianType;
+  rciNumber?: string | null;
+  registrationBody?: string | null;
+  registrationNumber?: string | null;
+}): string {
+  if (profile.type === "COUNSELOR") {
+    return "Not required";
+  }
+  if (profile.type === "PSYCHOLOGIST" || profile.type === "CHILD_PSYCHOLOGIST") {
+    return profile.rciNumber && profile.rciNumber.trim().length > 0
+      ? "On file"
+      : "Not on file";
+  }
+  if (profile.type === "PSYCHIATRIST") {
+    return profile.registrationBody &&
+      profile.registrationBody.trim().length > 0 &&
+      profile.registrationNumber &&
+      profile.registrationNumber.trim().length > 0
+      ? "On file"
+      : "Not on file";
+  }
+  return "Not on file";
+}
