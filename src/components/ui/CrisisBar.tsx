@@ -18,31 +18,29 @@ export const CrisisBar: React.FC<CrisisBarProps> = ({ className, ...props }) => 
       aria-label="Emergency and crisis assistance"
       {...props}
     >
-      <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-        <span className="font-medium text-[#E8DEC8]">
-          If you are in distress, call{' '}
+      <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5">
+        <span className="font-medium text-[#E8DEC8] inline-flex flex-wrap items-center justify-center gap-x-1">
+          <span>If you are in distress, call</span>
           <a
             href="tel:14416"
-            className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF8] focus-visible:ring-offset-1 focus-visible:ring-offset-[#243A2F] rounded-xs transition-colors"
-            aria-label="Call Tele-MANAS toll-free helpline at 14416"
+            className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] min-h-[44px] inline-flex items-center px-1 focus-visible:outline-2 focus-visible:outline-[#FFFDF8] focus-visible:outline-offset-2 rounded-xs transition-colors"
           >
             Tele-MANAS 14416
-          </a>{' '}
-          (free, 24x7).
+          </a>
+          <span>(free, 24x7).</span>
         </span>
         <span className="hidden sm:inline text-[#7E9C88]" aria-hidden="true">
           •
         </span>
-        <span className="text-[#E8DEC8]">
-          In immediate danger, call{' '}
+        <span className="text-[#E8DEC8] inline-flex flex-wrap items-center justify-center gap-x-1">
+          <span>In immediate danger, call</span>
           <a
             href="tel:112"
-            className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFFDF8] focus-visible:ring-offset-1 focus-visible:ring-offset-[#243A2F] rounded-xs transition-colors"
-            aria-label="Call National Emergency Number 112"
+            className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] min-h-[44px] inline-flex items-center px-1 focus-visible:outline-2 focus-visible:outline-[#FFFDF8] focus-visible:outline-offset-2 rounded-xs transition-colors"
           >
             112
           </a>
-          .
+          <span>.</span>
         </span>
       </div>
     </aside>
