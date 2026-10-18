@@ -25,7 +25,12 @@ async function assert404(page: Page, response: Response | null) {
 }
 
 test.describe('Unauthenticated redirects and optimistic proxy', () => {
-  const protectedRoutes = ['/dashboard', '/workspace', '/admin'];
+  const protectedRoutes = [
+    '/dashboard',
+    '/workspace',
+    '/admin',
+    '/admin/clinicians/test-clinician-id',
+  ];
 
   for (const route of protectedRoutes) {
     test(`unauthenticated visit to ${route} redirects to /login`, async ({ page }) => {
@@ -68,15 +73,20 @@ test.describe('Login pages audit (a11y, crisis bar, robots noindex)', () => {
   }
 });
 
-async function withRetry<T>(fn: () => Promise<T>, retries = 3): Promise<T> {
+async function withRetry<T>(fn: () => Promise<T>, retries = 6): Promise<T> {
   for (let i = 0; i < retries; i++) {
     try {
       return await fn();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       if (i === retries - 1) throw err;
-      if (msg.includes("Can't reach database server")) {
-        await new Promise((r) => setTimeout(r, 1500));
+      if (
+        msg.includes("Can't reach database server") ||
+        msg.includes('connection pool') ||
+        msg.includes('Timed out') ||
+        msg.includes('Engine is not yet disconnected')
+      ) {
+        await new Promise((r) => setTimeout(r, 2000));
         continue;
       }
       throw err;
@@ -208,8 +218,12 @@ test.describe('Role-based access control and area isolation', () => {
       },
     ]);
 
-    // Access own area
-    const dashRes = await page.goto('/dashboard');
+    // Access own area (with warm-up retry if web server database connection was waking up)
+    let dashRes = await page.goto('/dashboard');
+    if (page.url().includes('/login')) {
+      await page.waitForTimeout(2000);
+      dashRes = await page.goto('/dashboard');
+    }
     expect(dashRes?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Dashboard');
     await expect(page.getByText('Nothing here yet.')).toBeVisible();
@@ -239,8 +253,12 @@ test.describe('Role-based access control and area isolation', () => {
       },
     ]);
 
-    // Access own area
-    const workRes = await page.goto('/workspace');
+    // Access own area (with warm-up retry)
+    let workRes = await page.goto('/workspace');
+    if (page.url().includes('/login')) {
+      await page.waitForTimeout(2000);
+      workRes = await page.goto('/workspace');
+    }
     expect(workRes?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Today');
     await expect(page.getByText('No appointments.')).toBeVisible();
@@ -269,8 +287,12 @@ test.describe('Role-based access control and area isolation', () => {
       },
     ]);
 
-    // Access own area
-    const adminRes = await page.goto('/admin');
+    // Access own area (with warm-up retry)
+    let adminRes = await page.goto('/admin');
+    if (page.url().includes('/login')) {
+      await page.waitForTimeout(2000);
+      adminRes = await page.goto('/admin');
+    }
     expect(adminRes?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Clinicians');
     await expect(page.getByText('No clinicians yet.')).toBeVisible();

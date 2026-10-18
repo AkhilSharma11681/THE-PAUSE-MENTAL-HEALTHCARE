@@ -1,8 +1,32 @@
 import { requireRole } from "@/modules/auth";
+import { db } from "@/lib/db";
+import { formatClinicianType } from "@/modules/clinicians";
 
 export default async function DashboardPage() {
   const user = await requireRole(["PATIENT", "GUARDIAN"]);
   const isGuardian = user.role === "GUARDIAN";
+
+  const clinicians = await db.clinicianProfile.findMany({
+    where: {
+      verificationStatus: "VERIFIED",
+      deletedAt: null,
+      user: {
+        isActive: true,
+      },
+    },
+    select: {
+      id: true,
+      type: true,
+      user: {
+        select: {
+          name: true,
+        },
+      },
+    },
+    orderBy: {
+      createdAt: "asc",
+    },
+  });
 
   return (
     <main
@@ -23,6 +47,33 @@ export default async function DashboardPage() {
           Guardian access is not available yet.
         </p>
       )}
+
+      <section className="mt-12 pt-8 border-t border-[var(--color-border)]">
+        <h2 className="font-heading text-xl text-[var(--color-primary)] font-semibold mb-4">
+          Our clinicians
+        </h2>
+        {clinicians.length === 0 ? (
+          <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
+            Clinicians will appear here once they are verified.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {clinicians.map((clinician) => (
+              <li
+                key={clinician.id}
+                className="p-4 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1"
+              >
+                <span className="font-medium text-[var(--color-text)]">
+                  {clinician.user.name}
+                </span>
+                <span className="text-sm text-[var(--color-text-muted)]">
+                  {formatClinicianType(clinician.type)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }

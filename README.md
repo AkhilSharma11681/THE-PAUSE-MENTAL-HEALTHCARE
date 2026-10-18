@@ -53,6 +53,10 @@ npx prisma studio  # Visual database browser
 # Set user role (PATIENT, CLINICIAN, ADMIN, GUARDIAN)
 # Requires --force if NODE_ENV=production
 npx dotenv-cli -e .env.local -- node scripts/set-role.mjs <email> <ROLE>
+
+# Add clinician record (COUNSELOR, PSYCHOLOGIST, CHILD_PSYCHOLOGIST, PSYCHIATRIST)
+# Requires --force if NODE_ENV=production
+npx dotenv-cli -e .env.local -- node scripts/add-clinician.mjs --email <email> --name "<name>" --type <TYPE>
 ```
 
 ---
