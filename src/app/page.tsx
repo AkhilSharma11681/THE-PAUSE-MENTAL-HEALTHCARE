@@ -36,7 +36,7 @@ export default function HomePage() {
         className="font-devanagari"
         style={{
           fontSize: "1.125rem",
-          color: "var(--color-secondary)",
+          color: "var(--color-text-muted)",
           textAlign: "center",
           letterSpacing: "0.04em",
         }}

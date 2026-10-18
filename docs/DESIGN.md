@@ -16,14 +16,18 @@ THE PAUSE is designed to evoke grounded safety, calm, and human dignity. Mental 
 Our color architecture is built around an earthy forest-and-beige spectrum that reduces eye strain and signals emotional calm:
 
 | Token | Hex | Name / Role | Usage |
-|-------|-----|-------------|-------|
+|---|---|---|---|
 | `--color-background` | `#F5EFE4` | Warm Parchment Beige | Base page canvas background across all patient views. |
 | `--color-surface` | `#EBE2D0` | Sandstone Surface | Secondary containers, inputs, tab bars, and subtle borders. |
 | `--color-card` | `#FFFDF8` | Alabaster Off-White | Card backgrounds, elevated surfaces, and interactive panels. |
-| `--color-primary` | `#2F4A3C` | Deep Forest Green | Primary buttons, brand headers, active tab indicators, and accents. |
-| `--color-secondary` | `#7E9C88` | Muted Sage Green | Secondary actions, progress indicators, tags, and supportive accents. |
-| `--color-text` | `#1F2A24` | Earthy Charcoal | Primary typography, body text, and icons (high contrast without harsh pure black). |
-| `--color-alert` | `#B5654A` | Terracotta / Warm Clay | Safety alerts, crisis triggers, error states (avoids sterile jarring crimson red). |
+| `--color-primary` | `#2F4A3C` | Deep Forest Green | Primary buttons, brand headers, active tab indicators, and accents. High contrast (>=8.4:1). |
+| `--color-secondary` | `#7E9C88` | Muted Sage Green | **Borders, icons, progress bars, and large decorative use ONLY.** Contrast is < 3:1 on beige/card; strictly prohibited for normal body or subtitle text. |
+| `--color-text` | `#1F2A24` | Earthy Charcoal | Primary typography, body text, and input values (high contrast >=12.9:1). |
+| `--color-text-muted` | `#4F6354` | Deep Moss Slate | Subtitles, hints, secondary copy, and metadata (WCAG AA-safe >=5.6:1 on beige and >=6.3:1 on card). |
+| `--color-alert` | `#B5654A` | Terracotta / Warm Clay | **Borders, badge fills, and warning icons ONLY.** Do not use for normal body text. |
+| `--color-alert-text` | `#943B22` | Burnt Brick Terracotta | Alert messages, inline errors, and crisis warnings (WCAG AA-safe >=6.3:1 on beige and >=7.1:1 on card). |
+
+> **Accessibility Requirement (WCAG 2.1 AA)**: Any foreground color scoring below 4.5:1 relative to its background must never be used for readable text. Secondary sage (`#7E9C88`) and base alert terracotta (`#B5654A`) are reserved strictly for non-text graphical UI components (borders, badges, icons). All readable text must use `--color-text`, `--color-text-muted`, or `--color-alert-text`.
 
 ---
 
