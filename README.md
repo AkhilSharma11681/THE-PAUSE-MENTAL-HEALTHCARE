@@ -49,6 +49,10 @@ Open [http://localhost:3000](http://localhost:3000) — you should see "THE PAUS
 npm run build    # Production build
 npm run lint     # ESLint
 npx prisma studio  # Visual database browser
+
+# Set user role (PATIENT, CLINICIAN, ADMIN, GUARDIAN)
+# Requires --force if NODE_ENV=production
+npx dotenv-cli -e .env.local -- node scripts/set-role.mjs <email> <ROLE>
 ```
 
 ---

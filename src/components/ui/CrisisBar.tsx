@@ -46,9 +46,8 @@ export const CrisisBar: React.FC<CrisisBarProps> = ({ className, ...props }) => 
             href="tel:112"
             className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-1.5 focus-visible:outline-2 focus-visible:outline-[#FFFDF8] focus-visible:outline-offset-2 rounded-xs transition-colors"
           >
-            112
+            112<span className="hidden sm:inline">.</span>
           </a>
-          <span className="hidden sm:inline">.</span>
         </div>
       </div>
     </aside>

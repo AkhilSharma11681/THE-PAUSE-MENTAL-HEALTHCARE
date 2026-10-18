@@ -55,3 +55,10 @@ The following capabilities are explicitly out of scope for V1 and marked for sub
 - [ ] **AI-Assisted Note Summarization** *(Later)*: Ambient clinical documentation assistance (subject to clinician review and explicit consent).
 - [ ] **Insurance / TPA Cashless Claims** *(Later)*: Direct integration with Indian health insurers for outpatient mental health claims reimbursement.
 - [ ] **Native Mobile iOS/Android Apps** *(Later)*: Dedicated native mobile applications (V1 is a responsive PWA-ready web application).
+
+---
+
+## 4. Before public launch
+
+- [ ] consent capture, privacy policy, terms, lawyer review.
+

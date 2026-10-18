@@ -50,8 +50,8 @@ export const Footer: React.FC<FooterProps> = ({
                   href="tel:112"
                   className="underline font-semibold text-[var(--color-primary)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-1.5 focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2 rounded-xs"
                 >
-                  112
-                </a>।
+                  112।
+                </a>
               </>
             ) : (
               <>
@@ -67,8 +67,8 @@ export const Footer: React.FC<FooterProps> = ({
                   href="tel:112"
                   className="underline font-semibold text-[var(--color-primary)] min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-1.5 focus-visible:outline-2 focus-visible:outline-[var(--color-primary)] focus-visible:outline-offset-2 rounded-xs"
                 >
-                  112
-                </a>.
+                  112.
+                </a>
               </>
             )}
           </p>
