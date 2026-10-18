@@ -1,22 +1,676 @@
-// This is your Prisma schema file.
-// Learn more: https://pris.ly/d/prisma-schema
-// DATABASE_URL is read from .env.local -- never hardcode secrets here.
-// Run `prisma migrate dev` only when explicitly instructed.
+// =============================================================================
+// THE PAUSE -- Prisma Schema
+// Database: PostgreSQL (Neon)
+// ORM: Prisma v5 (do not upgrade)
+// Rules:
+//   - All IDs: String @id @default(cuid())
+//   - All timestamps in UTC
+//   - Money stored as integer paise (never floats)
+//   - Enums for all roles and statuses
+//   - Soft delete on User, PatientProfile, ClinicianProfile
+//   - No plaintext clinical notes anywhere
+//   - Comments use ASCII only
+// =============================================================================
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
-// Placeholder model -- exists only so `prisma generate` can produce client types.
-// Real models will be added in subsequent tasks.
-model Placeholder {
-  id        Int      @id @default(autoincrement())
-  createdAt DateTime @default(now())
+// =============================================================================
+// ENUMS
+// =============================================================================
 
-  @@map("_placeholder")
+// User role in the platform.
+enum Role {
+  PATIENT
+  CLINICIAN
+  ADMIN
+  GUARDIAN
+}
+
+// Preferred language for communications and UI.
+enum Language {
+  EN
+  HI
+  PA
+  TA
+  BN
+  OTHER
+}
+
+// Type of licensed clinician.
+enum ClinicianType {
+  COUNSELOR
+  PSYCHOLOGIST
+  CHILD_PSYCHOLOGIST
+  PSYCHIATRIST
+}
+
+// Verification workflow status for a clinician's profile.
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+  SUSPENDED
+}
+
+// Appointment lifecycle status.
+enum AppointmentStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  COMPLETED
+  CANCELLED_BY_PATIENT
+  CANCELLED_BY_CLINICIAN
+  NO_SHOW_PATIENT
+  NO_SHOW_CLINICIAN
+  // A PENDING_PAYMENT hold whose holdExpiresAt has passed.
+  EXPIRED
+}
+
+// Mode of the therapy session.
+enum AppointmentMode {
+  VIDEO
+  AUDIO
+  CHAT
+  IN_PERSON
+}
+
+// Razorpay payment lifecycle status.
+enum PaymentStatus {
+  CREATED
+  PAID
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+// Standardised assessment type.
+enum AssessmentType {
+  PHQ9
+  GAD7
+}
+
+// Clinical severity level from a standardised assessment.
+enum AssessmentSeverity {
+  MINIMAL
+  MILD
+  MODERATE
+  MODERATELY_SEVERE
+  SEVERE
+}
+
+// How a crisis event was triggered.
+enum CrisisSource {
+  ASSESSMENT
+  CLINICIAN_FLAG
+  PATIENT_BUTTON
+}
+
+// Urgency level of a crisis event.
+enum CrisisSeverity {
+  LOW
+  HIGH
+  IMMINENT
+}
+
+// Workflow status of a crisis event.
+enum CrisisStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+}
+
+// Type of legal/consent document the user is consenting to.
+enum ConsentType {
+  TERMS
+  PRIVACY
+  TELEHEALTH
+  DATA_SHARING_BETWEEN_CLINICIANS
+  MARKETING
+}
+
+// Status of a career application from a prospective clinician.
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  REJECTED
+  HIRED
+}
+
+// =============================================================================
+// AUTH MODELS
+// These three models are required by the Auth.js Prisma adapter.
+// Do not rename fields; they are consumed by the adapter package.
+// =============================================================================
+
+// Represents an OAuth or credentials account linked to a User.
+model Account {
+  id                String   @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+// Represents an active user session managed by Auth.js.
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// One-time token used to verify an email address or magic link.
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// =============================================================================
+// CORE USER MODEL
+// =============================================================================
+
+// Central identity record. Every person using the platform has one User row.
+// Role determines which profile tables apply (PatientProfile or ClinicianProfile).
+// Soft-deleted rows are retained for audit and legal purposes.
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  phone             String?   @unique
+  name              String
+  role              Role      @default(PATIENT)
+  preferredLanguage Language  @default(EN)
+  emailVerifiedAt   DateTime?
+  phoneVerifiedAt   DateTime?
+  lastLoginAt       DateTime?
+  isActive          Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  // Soft delete: set deletedAt to remove the user without destroying audit history.
+  deletedAt         DateTime?
+
+  // Auth.js relations
+  accounts Account[]
+  sessions Session[]
+
+  // Profile relations (at most one of each per user)
+  patientProfile   PatientProfile?
+  clinicianProfile ClinicianProfile?
+
+  // Guardian links where this user is the guardian
+  guardianLinks GuardianLink[] @relation("GuardianUser")
+
+  // Admin verification and review relations
+  verifiedClinicians   ClinicianProfile[]  @relation("AdminVerifiedClinicians")
+  reviewedApplications CareerApplication[] @relation("AdminReviewedApplications")
+
+  // Consent records
+  consentRecords ConsentRecord[]
+
+  // Audit log entries where this user is the actor
+  auditLogs AuditLog[] @relation("AuditActor")
+
+  @@index([role])
+  @@index([isActive])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+// =============================================================================
+// PATIENT MODELS
+// =============================================================================
+
+// Extended profile for a patient. One-to-one with User (role = PATIENT).
+// Minor status is computed dynamically from dateOfBirth in application code.
+// emergencyContactName and emergencyContactPhone store one string in the envelope format
+// "v{keyVersion}:{ivBase64}:{authTagBase64}:{ciphertextBase64}".
+// Encryption binds ciphertext to patientProfileId using AES-GCM additional authenticated data (AAD).
+// See docs/SECURITY.md for the key versioning and encryption scheme.
+model PatientProfile {
+  id                    String    @id @default(cuid())
+  userId                String    @unique
+  dateOfBirth           DateTime?
+  gender                String?
+  city                  String?
+  // Encrypted envelope format: "v{keyVersion}:{ivBase64}:{authTagBase64}:{ciphertextBase64}"
+  emergencyContactName  String?
+  emergencyContactPhone String?
+  onboardingCompletedAt DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  deletedAt             DateTime?
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments  Appointment[]  @relation("PatientAppointments")
+  assessments   Assessment[]
+  crisisEvents  CrisisEvent[]
+  guardianLinks GuardianLink[]
+  sessionNotes  SessionNote[]
+
+  @@index([deletedAt])
+  @@map("patient_profiles")
+}
+
+// Links a guardian User (role = GUARDIAN) to a minor PatientProfile.
+// Required whenever the patient is determined to be a minor based on dateOfBirth.
+model GuardianLink {
+  id               String   @id @default(cuid())
+  guardianUserId   String
+  patientProfileId String
+  relationship     String // e.g. "parent", "sibling", "caregiver"
+  consentGivenAt   DateTime
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  guardianUser   User           @relation("GuardianUser", fields: [guardianUserId], references: [id])
+  patientProfile PatientProfile @relation(fields: [patientProfileId], references: [id])
+
+  @@unique([guardianUserId, patientProfileId])
+  @@index([patientProfileId])
+  @@map("guardian_links")
+}
+
+// =============================================================================
+// CLINICIAN MODELS
+// =============================================================================
+
+// Extended profile for a licensed clinician. One-to-one with User (role = CLINICIAN).
+// sessionPricePaise is stored in Indian paise (100 paise = 1 rupee).
+// languages uses the Language enum array so queries can filter by spoken language.
+model ClinicianProfile {
+  id                     String             @id @default(cuid())
+  userId                 String             @unique
+  type                   ClinicianType
+  // RCI registration number -- required for psychologists and child psychologists.
+  rciNumber              String?
+  // Registration body name (e.g. "NMC", "Delhi Medical Council") -- for psychiatrists.
+  registrationBody       String?
+  // Registration number with the above body -- for psychiatrists.
+  registrationNumber     String?
+  verificationStatus     VerificationStatus @default(PENDING)
+  verifiedAt             DateTime?
+  verifiedByAdminId      String?
+  verifiedByAdmin        User?              @relation("AdminVerifiedClinicians", fields: [verifiedByAdminId], references: [id])
+  bio                    String?            @db.Text
+  qualifications         String?            @db.Text
+  yearsOfExperience      Int                @default(0)
+  // Postgres array of Language enum values.
+  languages              Language[]
+  // Free-text specialties (e.g. "anxiety", "trauma", "OCD").
+  specialties            String[]
+  // Fee per session in paise (integer). E.g. 100000 = Rs 1000.
+  sessionPricePaise      Int                @default(0)
+  sessionDurationMinutes Int                @default(50)
+  acceptsNewPatients     Boolean            @default(true)
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  deletedAt              DateTime?
+
+  user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments           Appointment[]           @relation("ClinicianAppointments")
+  availabilityRules      AvailabilityRule[]
+  availabilityExceptions AvailabilityException[]
+  sessionNotes           SessionNote[]
+  assignedCrisisEvents   CrisisEvent[]           @relation("AssignedClinicianCrisis")
+
+  @@index([type])
+  @@index([verificationStatus])
+  @@index([acceptsNewPatients])
+  @@index([verifiedByAdminId])
+  @@index([deletedAt])
+  @@map("clinician_profiles")
+}
+
+// =============================================================================
+// AVAILABILITY MODELS
+// =============================================================================
+
+// A recurring weekly availability slot for a clinician.
+// dayOfWeek: 0 = Sunday, 6 = Saturday (matches JS Date.getDay()).
+// startMinute and endMinute are minutes since midnight (0-1439), allowing
+// any hour including late night (e.g. 23:30 = 1410) and early morning.
+// NOTE: Scheduling logic must handle slots that cross midnight (endMinute < startMinute).
+model AvailabilityRule {
+  id                 String   @id @default(cuid())
+  clinicianProfileId String
+  dayOfWeek          Int // 0 (Sun) to 6 (Sat)
+  startMinute        Int // 0 to 1439 (minutes from midnight)
+  endMinute          Int // 0 to 1439; may be < startMinute for midnight-crossing slots
+  timezone           String   @default("Asia/Kolkata")
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  clinicianProfile ClinicianProfile @relation(fields: [clinicianProfileId], references: [id], onDelete: Cascade)
+
+  @@index([clinicianProfileId, dayOfWeek, isActive])
+  @@map("availability_rules")
+}
+
+// A one-off availability exception for a clinician (time off or extra availability).
+// isAvailable = false means blocked (e.g. holiday, sick day).
+// isAvailable = true means an extra opening outside recurring rules.
+model AvailabilityException {
+  id                 String   @id @default(cuid())
+  clinicianProfileId String
+  startsAt           DateTime
+  endsAt             DateTime
+  isAvailable        Boolean  @default(false)
+  reason             String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  clinicianProfile ClinicianProfile @relation(fields: [clinicianProfileId], references: [id], onDelete: Cascade)
+
+  @@index([clinicianProfileId, startsAt, endsAt])
+  @@map("availability_exceptions")
+}
+
+// =============================================================================
+// APPOINTMENT MODEL
+// =============================================================================
+
+// A booked session between a patient and clinician.
+//
+// DOUBLE-BOOKING PROTECTION:
+// Both PENDING_PAYMENT (until holdExpiresAt) and CONFIRMED hold a slot.
+// The booking transaction must first mark that clinician's expired holds
+// (status PENDING_PAYMENT and holdExpiresAt in the past) as EXPIRED,
+// then check for conflicts, then insert. The scheduled job also releases
+// expired holds, but booking must not depend on it.
+// The database constraint (PostgreSQL EXCLUDE USING gist in
+// prisma/migrations/20261018000100_constraints/migration.sql) serves as
+// the final safety net at the database level.
+model Appointment {
+  id                 String            @id @default(cuid())
+  patientProfileId   String
+  clinicianProfileId String
+  startsAt           DateTime
+  endsAt             DateTime
+  status             AppointmentStatus @default(PENDING_PAYMENT)
+  mode               AppointmentMode   @default(VIDEO)
+  // videoRoomId is populated by the video adapter when a room is created.
+  videoRoomId        String?
+  // holdExpiresAt is set while status = PENDING_PAYMENT to temporarily reserve the slot.
+  holdExpiresAt      DateTime?
+  cancelledAt        DateTime?
+  cancellationReason String?
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  patientProfile   PatientProfile   @relation("PatientAppointments", fields: [patientProfileId], references: [id])
+  clinicianProfile ClinicianProfile @relation("ClinicianAppointments", fields: [clinicianProfileId], references: [id])
+  payments         Payment[]
+  sessionNote      SessionNote?
+
+  @@index([patientProfileId, status])
+  @@index([clinicianProfileId, startsAt])
+  @@index([clinicianProfileId, status, startsAt])
+  @@index([startsAt])
+  @@map("appointments")
+}
+
+// =============================================================================
+// PAYMENT MODEL
+// =============================================================================
+
+// Razorpay payment record tied to an appointment (supports multiple attempts / retries).
+// Card or UPI credentials are NEVER stored here -- Razorpay handles PCI compliance.
+// amountPaise and refundedAmountPaise are integer paise (e.g. 100000 = Rs 1000).
+model Payment {
+  id                          String        @id @default(cuid())
+  appointmentId               String
+  amountPaise                 Int
+  currency                    String        @default("INR")
+  status                      PaymentStatus @default(CREATED)
+  razorpayOrderId             String        @unique
+  // razorpayPaymentId is set only after successful payment capture.
+  razorpayPaymentId           String?       @unique
+  razorpaySignatureVerifiedAt DateTime?
+  refundedAmountPaise         Int           @default(0)
+  createdAt                   DateTime      @default(now())
+  updatedAt                   DateTime      @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id])
+
+  @@index([appointmentId])
+  @@index([status])
+  @@index([razorpayOrderId])
+  @@map("payments")
+}
+
+// =============================================================================
+// ASSESSMENT MODEL
+// =============================================================================
+
+// A completed standardised mental health assessment (PHQ-9 or GAD-7).
+// answers is a JSON array of { questionId: string, score: number } objects.
+// flaggedForRisk is true when PHQ-9 question 9 (suicidal ideation) has score > 0;
+// this triggers the crisis flow automatically.
+model Assessment {
+  id               String             @id @default(cuid())
+  patientProfileId String
+  type             AssessmentType
+  answers          Json
+  totalScore       Int
+  severity         AssessmentSeverity
+  flaggedForRisk   Boolean            @default(false)
+  takenAt          DateTime           @default(now())
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  patientProfile PatientProfile @relation(fields: [patientProfileId], references: [id])
+  crisisEvent    CrisisEvent?   @relation("AssessmentCrisis")
+
+  @@index([patientProfileId, takenAt])
+  @@index([flaggedForRisk])
+  @@map("assessments")
+}
+
+// =============================================================================
+// SESSION NOTE MODEL
+// =============================================================================
+
+// Clinician's note for a completed appointment.
+// THERE IS NO PLAINTEXT NOTE COLUMN IN THIS TABLE.
+// Notes are encrypted with AES-256-GCM in application code (src/lib/encryption.ts)
+// before being written. The keyVersion field references the encryption key version
+// so keys can be rotated without re-encrypting all notes at once.
+// contentIv and contentAuthTag are stored as base64 strings (matching envelope encoding).
+// Encryption must bind ciphertext to appointmentId using AES-GCM additional authenticated data (AAD).
+model SessionNote {
+  id                 String   @id @default(cuid())
+  appointmentId      String   @unique
+  clinicianProfileId String
+  patientProfileId   String
+  // Encrypted note ciphertext, base64-encoded.
+  contentCiphertext  String   @db.Text
+  // AES-GCM initialisation vector, base64-encoded (96 bits / 12 bytes).
+  contentIv          String
+  // AES-GCM authentication tag, base64-encoded (128 bits / 16 bytes).
+  contentAuthTag     String
+  // Integer version of the encryption key used. Allows key rotation.
+  keyVersion         Int
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  appointment      Appointment      @relation(fields: [appointmentId], references: [id])
+  clinicianProfile ClinicianProfile @relation(fields: [clinicianProfileId], references: [id])
+  patientProfile   PatientProfile   @relation(fields: [patientProfileId], references: [id])
+
+  @@index([clinicianProfileId])
+  @@index([patientProfileId])
+  @@map("session_notes")
+}
+
+// =============================================================================
+// CRISIS MODEL
+// =============================================================================
+
+// A record of a crisis event triggered by an assessment flag, clinician,
+// or patient pressing the crisis button.
+// The crisis module is responsible for acknowledgement and follow-up.
+model CrisisEvent {
+  id                  String         @id @default(cuid())
+  patientProfileId    String
+  source              CrisisSource
+  severity            CrisisSeverity
+  status              CrisisStatus   @default(OPEN)
+  assignedClinicianId String?
+  acknowledgedAt      DateTime?
+  resolvedAt          DateTime?
+  followUpDueAt       DateTime?
+  // assessmentId is set when source = ASSESSMENT.
+  assessmentId        String?        @unique
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  patientProfile    PatientProfile    @relation(fields: [patientProfileId], references: [id])
+  assignedClinician ClinicianProfile? @relation("AssignedClinicianCrisis", fields: [assignedClinicianId], references: [id])
+  assessment        Assessment?       @relation("AssessmentCrisis", fields: [assessmentId], references: [id])
+
+  @@index([patientProfileId, status])
+  @@index([status, followUpDueAt])
+  @@index([assignedClinicianId])
+  @@map("crisis_events")
+}
+
+// =============================================================================
+// CONSENT MODEL
+// =============================================================================
+
+// An immutable record of a user giving or withdrawing consent to a document.
+// grantedAt is always set. withdrawnAt is set when the user later withdraws.
+// ipAddress and userAgent are stored for legal evidence.
+model ConsentRecord {
+  id          String      @id @default(cuid())
+  userId      String
+  type        ConsentType
+  version     String
+  grantedAt   DateTime
+  withdrawnAt DateTime?
+  ipAddress   String?
+  userAgent   String?     @db.Text
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, type])
+  @@index([type, version])
+  @@map("consent_records")
+}
+
+// =============================================================================
+// AUDIT LOG MODEL
+// =============================================================================
+
+// Append-only audit log for security-relevant actions.
+// actorUserId is null for system-generated events (cron jobs, webhooks).
+// metadata must never contain clinical note content or other PHI beyond
+// entity identifiers. See SECURITY.md for the logging policy.
+// This table has no updatedAt -- rows are write-once.
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String
+  ipAddress   String?
+  userAgent   String?  @db.Text
+  // JSON metadata: { before?: object, after?: object } -- no clinical content.
+  metadata    Json     @default("{}")
+  createdAt   DateTime @default(now())
+
+  // Users are soft-deleted only; audit history must never be altered.
+  actor User? @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([actorUserId])
+  @@index([entityType, entityId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// =============================================================================
+// CAREER APPLICATION MODEL
+// =============================================================================
+
+// An application from a prospective clinician submitted via the public careers page.
+// Stored separately from User because applicants are not yet platform users.
+model CareerApplication {
+  id                String            @id @default(cuid())
+  applicantName     String
+  email             String
+  phone             String?
+  professionalType  ClinicianType
+  rciNumber         String?
+  yearsOfExperience Int               @default(0)
+  languages         Language[]
+  resumeUrl         String?
+  message           String?           @db.Text
+  status            ApplicationStatus @default(SUBMITTED)
+  reviewedByAdminId String?
+  reviewedAt        DateTime?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  reviewedByAdmin User? @relation("AdminReviewedApplications", fields: [reviewedByAdminId], references: [id])
+
+  @@index([status])
+  @@index([professionalType])
+  @@index([email])
+  @@index([reviewedByAdminId])
+  @@map("career_applications")
+}
+
+// =============================================================================
+// WEBHOOK EVENT MODEL
+// =============================================================================
+
+// Inbound webhook event records for idempotent processing (e.g. Razorpay).
+// Stores no payload.
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String
+  eventId     String
+  eventType   String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventId])
+  @@map("webhook_events")
 }

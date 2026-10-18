@@ -28,10 +28,11 @@ npm install
 # 3. Configure environment variables
 cp .env.example .env.local
 # Open .env.local in your editor and fill in:
-#   DATABASE_URL  – PostgreSQL connection string
-#   AUTH_SECRET   – random 32-byte base64 string
+#   DATABASE_URL – Pooled PostgreSQL connection string used by the running app
+#   DIRECT_URL   – Direct (non-pooled) PostgreSQL connection string used only for migrations
+#   AUTH_SECRET  – Random 32-byte base64 string
 #               (generate: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))")
-#   AUTH_URL      – http://localhost:3000
+#   AUTH_URL     – http://localhost:3000
 
 # 4. Apply database migrations  (once DATABASE_URL is set)
 npx prisma migrate dev
