@@ -59,8 +59,47 @@ for (const route of ROUTES) {
       });
       expect(isCrisisBarOverflowing).toBe(false);
 
-      // 5. Every link and button has a bounding box at least 44px tall on mobile
+      // 5. Mobile-specific checks: CrisisBar height <= 100px, links do not intersect and >= 44px high, heading does not overlap breathing circle, touch targets >= 44px
       if (testInfo.project.name === 'mobile') {
+        const crisisBarBox = await crisisBar.boundingBox();
+        expect(crisisBarBox).not.toBeNull();
+        if (crisisBarBox) {
+          expect(crisisBarBox.height).toBeLessThanOrEqual(100);
+        }
+
+        const teleManasBox = await teleManasLink.boundingBox();
+        const emergencyBox = await emergencyLink.boundingBox();
+        expect(teleManasBox).not.toBeNull();
+        expect(emergencyBox).not.toBeNull();
+        if (teleManasBox && emergencyBox) {
+          expect(teleManasBox.height).toBeGreaterThanOrEqual(44);
+          expect(emergencyBox.height).toBeGreaterThanOrEqual(44);
+
+          const linksIntersect = !(
+            teleManasBox.x + teleManasBox.width <= emergencyBox.x ||
+            emergencyBox.x + emergencyBox.width <= teleManasBox.x ||
+            teleManasBox.y + teleManasBox.height <= emergencyBox.y ||
+            emergencyBox.y + emergencyBox.height <= teleManasBox.y
+          );
+          expect(linksIntersect, 'CrisisBar tel: links bounding boxes must not intersect').toBe(false);
+        }
+
+        const heading = page.locator('h1').first();
+        const circle = page.locator('.breathing-circle').first();
+        if ((await heading.count()) > 0 && (await circle.count()) > 0) {
+          const hBox = await heading.boundingBox();
+          const cBox = await circle.boundingBox();
+          if (hBox && cBox) {
+            const overlaps = !(
+              hBox.x + hBox.width <= cBox.x ||
+              cBox.x + cBox.width <= hBox.x ||
+              hBox.y + hBox.height <= cBox.y ||
+              cBox.y + cBox.height <= hBox.y
+            );
+            expect(overlaps, 'Heading bounding box must not overlap breathing circle').toBe(false);
+          }
+        }
+
         const interactiveElements = page.locator('a:visible, button:visible');
         const count = await interactiveElements.count();
         expect(count).toBeGreaterThan(0);

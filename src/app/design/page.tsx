@@ -287,7 +287,7 @@ export default function DesignPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Individual Therapy Session</CardTitle>
-                <CardDescription>50-minute clinical consultation with a licensed psychologist.</CardDescription>
+                <CardDescription>Clinical consultation with a licensed psychologist.</CardDescription>
               </CardHeader>
               <CardContent>
                 <p className="text-xs sm:text-sm text-[var(--color-text)]">

@@ -138,3 +138,27 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Breathing circle animation (Section 1 single motion) ── */
+@keyframes breathe {
+  0%, 100% {
+    scale: 0.92;
+  }
+  50% {
+    scale: 1.08;
+  }
+}
+
+.breathing-circle {
+  translate: -50% -50%;
+  animation: breathe 10s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .breathing-circle {
+    animation: none !important;
+    scale: 1 !important;
+  }
+}
+
+
