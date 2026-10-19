@@ -10,9 +10,19 @@ import { Alert } from "@/components/ui/Alert";
 interface ProfileFormProps {
   initialDob: string;
   initialCity: string;
+  strings: {
+    dobLabel: string;
+    dobHint: string;
+    cityLabel: string;
+    cityHint: string;
+    saveProfile: string;
+    saving: string;
+    saved: string;
+    failedToSave: string;
+  };
 }
 
-export function ProfileForm({ initialDob, initialCity }: ProfileFormProps) {
+export function ProfileForm({ initialDob, initialCity, strings }: ProfileFormProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [dob, setDob] = useState(initialDob);
@@ -34,9 +44,9 @@ export function ProfileForm({ initialDob, initialCity }: ProfileFormProps) {
     startTransition(async () => {
       const res = await savePatientProfile(formData);
       if (!res.success) {
-        setErrorMessage(res.error || "Failed to save profile.");
+        setErrorMessage(res.error || strings.failedToSave);
       } else {
-        setSuccessMessage("Details saved.");
+        setSuccessMessage(strings.saved);
         router.refresh();
       }
     });
@@ -59,7 +69,7 @@ export function ProfileForm({ initialDob, initialCity }: ProfileFormProps) {
       )}
 
       <Input
-        label="Date of birth"
+        label={strings.dobLabel}
         type="date"
         name="dateOfBirth"
         value={dob}
@@ -67,21 +77,21 @@ export function ProfileForm({ initialDob, initialCity }: ProfileFormProps) {
         required
         min="1900-01-02"
         max={todayStr}
-        hint="Used to confirm eligibility for booking."
+        hint={strings.dobHint}
       />
 
       <Input
-        label="City"
+        label={strings.cityLabel}
         type="text"
         name="city"
         value={city}
         onChange={(e) => setCity(e.target.value)}
-        hint="Optional."
+        hint={strings.cityHint}
         maxLength={100}
       />
 
       <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-        {isPending ? "Saving..." : "Save profile"}
+        {isPending ? strings.saving : strings.saveProfile}
       </Button>
     </form>
   );

@@ -35,6 +35,9 @@ async function handleSignIn(formData: FormData) {
   });
 }
 
+// Language comes from a per-user cookie, so this route cannot be prerendered.
+export const instant = false;
+
 export default async function LoginPage() {
   const locale = await getLocale();
   const dict = await getDict(locale);

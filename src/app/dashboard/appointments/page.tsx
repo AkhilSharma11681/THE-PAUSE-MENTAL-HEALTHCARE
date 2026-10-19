@@ -3,61 +3,45 @@ import Link from "next/link";
 import { requireRole } from "@/modules/auth";
 import { db } from "@/lib/db";
 import { CancelAppointmentButton } from "./CancelAppointmentButton";
+import { getLocale, getDict } from "@/lib/i18n/server";
+import { formatIstDateTime } from "@/lib/i18n/format";
+import type { Dictionary } from "@/lib/i18n/types";
+import type { AppointmentMode, AppointmentStatus } from "@prisma/client";
 
-export const metadata: Metadata = {
-  title: "Appointments — THE PAUSE",
-  robots: {
-    index: false,
-    follow: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const dict = await getDict();
+  return {
+    title: dict.appointments.title,
+    robots: {
+      index: false,
+      follow: false,
+    },
+  };
+}
 
 interface AppointmentsPageProps {
   searchParams: Promise<{ booked?: string }>;
 }
 
-function formatIstDateTime(date: Date): string {
-  const d = new Intl.DateTimeFormat("en-IN", {
-    timeZone: "Asia/Kolkata",
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  }).format(date);
-  const t = new Intl.DateTimeFormat("en-US", {
-    timeZone: "Asia/Kolkata",
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
-  return `${d}, ${t} IST`;
-}
-
-function formatStatus(status: string): string {
-  switch (status) {
-    case "CONFIRMED":
-      return "Confirmed";
-    case "PENDING_PAYMENT":
-      return "Pending payment";
-    case "CANCELLED_BY_PATIENT":
-      return "Cancelled by you";
-    case "CANCELLED_BY_CLINICIAN":
-      return "Cancelled by clinician";
-    case "CANCELLED_BY_ADMIN":
-      return "Cancelled by admin";
-    case "COMPLETED":
-      return "Completed";
-    case "EXPIRED":
-      return "Expired";
-    case "NO_SHOW":
-      return "No show";
-    default:
-      return status;
+function formatStatus(status: string, dict: Dictionary): string {
+  if (status in dict.enums.appointmentStatusPatient) {
+    return dict.enums.appointmentStatusPatient[status as AppointmentStatus];
   }
+  if (status === "CANCELLED_BY_ADMIN") {
+    return dict.appointments.statusCancelledByAdmin;
+  }
+  if (status === "NO_SHOW") {
+    return dict.appointments.statusNoShow;
+  }
+  return status;
 }
 
-function formatMode(mode: string): string {
-  return mode === "VIDEO" ? "Online" : "At the clinic";
+function formatMode(mode: string, dict: Dictionary): string {
+  return dict.enums.appointmentMode[mode as AppointmentMode] || (mode === "VIDEO" ? dict.enums.appointmentMode.VIDEO : dict.enums.appointmentMode.IN_PERSON);
 }
+
+// Language comes from a per-user cookie, so this route cannot be prerendered.
+export const instant = false;
 
 export default async function PatientAppointmentsPage({
   searchParams,
@@ -65,6 +49,8 @@ export default async function PatientAppointmentsPage({
   const user = await requireRole(["PATIENT", "GUARDIAN"]);
   const isPatient = user.role === "PATIENT";
   const { booked } = await searchParams;
+  const locale = await getLocale();
+  const dict = await getDict(locale);
 
   let appointments: {
     id: string;
@@ -116,48 +102,48 @@ export default async function PatientAppointmentsPage({
   const now = new Date();
 
   return (
-    <main id="main-content" className="max-w-4xl mx-auto px-4 sm:px-6 py-12 w-full">
+    <main id="main-content" lang={locale} className="max-w-4xl mx-auto px-4 sm:px-6 py-12 w-full">
       <div className="mb-6">
         <Link
           href="/dashboard"
           className="text-sm text-[var(--color-primary)] hover:underline"
         >
-          ← Back to dashboard
+          {dict.appointments.backToDashboard}
         </Link>
         <h1 className="font-heading text-2xl sm:text-3xl text-[var(--color-primary)] font-semibold mt-4">
-          Your appointments
+          {dict.appointments.heading}
         </h1>
       </div>
 
       {booked === "1" && (
         <p className="text-base text-[var(--color-text)] mb-6">
-          Booked.
+          {dict.appointments.booked}
         </p>
       )}
 
       {user.role === "GUARDIAN" && (
         <p className="text-sm text-[var(--color-text-muted)] mb-4">
-          Guardian access is not available yet.
+          {dict.appointments.guardianNotAvailable}
         </p>
       )}
 
       <div className="overflow-x-auto border border-[var(--color-border)] rounded-md">
         <table className="w-full text-left text-sm">
-          <caption className="sr-only">Your appointments</caption>
+          <caption className="sr-only">{dict.appointments.caption}</caption>
           <thead className="bg-[var(--color-card)] text-[var(--color-text-muted)] border-b border-[var(--color-border)]">
             <tr>
-              <th scope="col" className="px-4 py-3 font-medium">Time (IST)</th>
-              <th scope="col" className="px-4 py-3 font-medium">Clinician</th>
-              <th scope="col" className="px-4 py-3 font-medium">Mode</th>
-              <th scope="col" className="px-4 py-3 font-medium">Status</th>
-              {isPatient && <th scope="col" className="px-4 py-3 font-medium text-right"><span className="sr-only">Actions</span></th>}
+              <th scope="col" className="px-4 py-3 font-medium">{dict.appointments.colTime}</th>
+              <th scope="col" className="px-4 py-3 font-medium">{dict.appointments.colClinician}</th>
+              <th scope="col" className="px-4 py-3 font-medium">{dict.appointments.colMode}</th>
+              <th scope="col" className="px-4 py-3 font-medium">{dict.appointments.colStatus}</th>
+              {isPatient && <th scope="col" className="px-4 py-3 font-medium text-right"><span className="sr-only">{dict.appointments.colActions}</span></th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-[var(--color-border)] bg-[var(--color-card)] text-[var(--color-text)]">
             {appointments.length === 0 ? (
               <tr>
                 <td colSpan={isPatient ? 5 : 4} className="px-4 py-8 text-center text-[var(--color-text-muted)]">
-                  No appointments.
+                  {dict.appointments.noAppointments}
                 </td>
               </tr>
             ) : (
@@ -168,10 +154,10 @@ export default async function PatientAppointmentsPage({
                 return (
                   <tr key={appt.id}>
                     <td className="px-4 py-3 align-top whitespace-nowrap">
-                      <div>{formatIstDateTime(appt.startsAt)}</div>
+                      <div>{formatIstDateTime(appt.startsAt, dict)}</div>
                       {appt.status === "CONFIRMED" && (
                         <div className="text-xs text-[var(--color-text-muted)] mt-1">
-                          [Joining details to be added]
+                          {dict.appointments.joiningDetailsPlaceholder}
                         </div>
                       )}
                     </td>
@@ -179,15 +165,22 @@ export default async function PatientAppointmentsPage({
                       {appt.clinicianProfile.user.name}
                     </td>
                     <td className="px-4 py-3 align-top">
-                      {formatMode(appt.mode)}
+                      {formatMode(appt.mode, dict)}
                     </td>
                     <td className="px-4 py-3 align-top">
-                      {formatStatus(appt.status)}
+                      {formatStatus(appt.status, dict)}
                     </td>
                     {isPatient && (
                       <td className="px-4 py-3 align-top text-right whitespace-nowrap">
                         {isFutureConfirmed && (
-                          <CancelAppointmentButton appointmentId={appt.id} />
+                          <CancelAppointmentButton
+                            appointmentId={appt.id}
+                            strings={{
+                              cancel: dict.appointments.cancel,
+                              cancelling: dict.appointments.cancelling,
+                              cancelFailed: dict.appointments.cancelFailed,
+                            }}
+                          />
                         )}
                       </td>
                     )}

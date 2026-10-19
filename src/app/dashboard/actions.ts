@@ -14,6 +14,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
+import { getDict } from "@/lib/i18n/server";
 
 async function getClientMetadata() {
   let ip: string | null = null;
@@ -40,6 +41,7 @@ export async function savePatientProfile(
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
   const user = await requireRole(["PATIENT"]);
+  const dict = await getDict();
 
   const raw = {
     dateOfBirth: formData.get("dateOfBirth"),
@@ -48,14 +50,14 @@ export async function savePatientProfile(
 
   const parsed = profileSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: "Invalid profile data." };
+    return { success: false, error: dict.profile.invalidProfileData };
   }
 
   const { dateOfBirth, city } = parsed.data;
   const dobDate = new Date(`${dateOfBirth}T00:00:00.000Z`);
 
   if (isNaN(dobDate.getTime())) {
-    return { success: false, error: "Invalid date of birth." };
+    return { success: false, error: dict.profile.invalidDob };
   }
 
   const now = new Date();
@@ -63,11 +65,11 @@ export async function savePatientProfile(
   const todayIstStr = `${nowIst.getUTCFullYear()}-${String(nowIst.getUTCMonth() + 1).padStart(2, "0")}-${String(nowIst.getUTCDate()).padStart(2, "0")}`;
 
   if (dateOfBirth >= todayIstStr) {
-    return { success: false, error: "Date of birth must be in the past." };
+    return { success: false, error: dict.profile.dobPast };
   }
 
   if (dateOfBirth <= "1900-01-01") {
-    return { success: false, error: "Date of birth must be after 1900." };
+    return { success: false, error: dict.profile.dobAfter1900 };
   }
 
   await db.patientProfile.upsert({
@@ -100,6 +102,7 @@ export async function createBooking(
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
   const user = await requireRole(["PATIENT"]);
+  const dict = await getDict();
 
   // Patient profile and adult check derived from session user
   const patientProfile = await db.patientProfile.findUnique({
@@ -114,7 +117,7 @@ export async function createBooking(
   ) {
     return {
       success: false,
-      error: "An adult profile is required to book a session.",
+      error: dict.booking.adultRequired,
     };
   }
 
@@ -126,7 +129,7 @@ export async function createBooking(
 
   const parsed = bookingSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: "Invalid booking request parameters." };
+    return { success: false, error: dict.booking.invalidParameters };
   }
 
   const { clinicianId, slotStart, mode } = parsed.data;
@@ -143,7 +146,7 @@ export async function createBooking(
   if (activeBookingsCount >= MAX_ACTIVE_BOOKINGS_PER_PATIENT) {
     return {
       success: false,
-      error: `You already have ${MAX_ACTIVE_BOOKINGS_PER_PATIENT} active upcoming appointments.`,
+      error: dict.booking.maxActiveBookings(MAX_ACTIVE_BOOKINGS_PER_PATIENT),
     };
   }
 
@@ -181,12 +184,12 @@ export async function createBooking(
   if (!clinician || !clinician.acceptsNewPatients) {
     return {
       success: false,
-      error: "This clinician is not taking new appointments right now.",
+      error: dict.booking.clinicianNotTaking,
     };
   }
 
   if (clinician.sessionPricePaise > 0) {
-    return { success: false, error: "Payment is not available yet." };
+    return { success: false, error: dict.booking.paymentNotAvailable };
   }
 
   // Re-run generateSlots on the server and accept slot only if it is in the list
@@ -222,7 +225,7 @@ export async function createBooking(
   if (!isSlotValid) {
     return {
       success: false,
-      error: "That time slot is no longer available. Please pick another.",
+      error: dict.booking.slotNoLongerAvailable,
     };
   }
 
@@ -336,13 +339,13 @@ export async function createBooking(
     if (msg === "PATIENT_CONFLICT") {
       return {
         success: false,
-        error: "You already have a booking at that time.",
+        error: dict.booking.patientConflict,
       };
     }
     if (msg === "MAX_ACTIVE_BOOKINGS_REACHED") {
       return {
         success: false,
-        error: `You already have ${MAX_ACTIVE_BOOKINGS_PER_PATIENT} active upcoming appointments.`,
+        error: dict.booking.maxActiveBookings(MAX_ACTIVE_BOOKINGS_PER_PATIENT),
       };
     }
     if (
@@ -353,12 +356,12 @@ export async function createBooking(
     ) {
       return {
         success: false,
-        error: "That time was just taken. Please pick another.",
+        error: dict.booking.slotJustTaken,
       };
     }
     return {
       success: false,
-      error: "Unable to complete booking. Please try again.",
+      error: dict.booking.bookingError,
     };
   }
 
@@ -371,6 +374,7 @@ export async function cancelBooking(
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
   const user = await requireRole(["PATIENT"]);
+  const dict = await getDict();
 
   const patientProfile = await db.patientProfile.findUnique({
     where: { userId: user.id },
@@ -378,12 +382,12 @@ export async function cancelBooking(
   });
 
   if (!patientProfile) {
-    return { success: false, error: "Patient profile not found." };
+    return { success: false, error: dict.appointments.profileNotFound };
   }
 
   const appointmentId = formData.get("appointmentId")?.toString();
   if (!appointmentId) {
-    return { success: false, error: "Appointment ID is required." };
+    return { success: false, error: dict.appointments.idRequired };
   }
 
   const { ip, userAgent } = await getClientMetadata();
@@ -403,7 +407,7 @@ export async function cancelBooking(
       if (!appt) {
         return {
           success: false,
-          error: "Appointment not found or cannot be cancelled.",
+          error: dict.appointments.cannotCancel,
         };
       }
 
@@ -435,7 +439,7 @@ export async function cancelBooking(
   } catch {
     return {
       success: false,
-      error: "Unable to cancel appointment. Please try again.",
+      error: dict.appointments.cancelError,
     };
   }
 }

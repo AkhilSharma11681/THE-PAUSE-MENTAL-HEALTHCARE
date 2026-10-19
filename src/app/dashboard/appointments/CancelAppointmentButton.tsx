@@ -7,9 +7,17 @@ import { Alert } from "@/components/ui/Alert";
 
 interface CancelAppointmentButtonProps {
   appointmentId: string;
+  strings: {
+    cancel: string;
+    cancelling: string;
+    cancelFailed: string;
+  };
 }
 
-export function CancelAppointmentButton({ appointmentId }: CancelAppointmentButtonProps) {
+export function CancelAppointmentButton({
+  appointmentId,
+  strings,
+}: CancelAppointmentButtonProps) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -22,7 +30,7 @@ export function CancelAppointmentButton({ appointmentId }: CancelAppointmentButt
     startTransition(async () => {
       const res = await cancelBooking(formData);
       if (!res.success) {
-        setError(res.error || "Unable to cancel appointment.");
+        setError(res.error || strings.cancelFailed);
       }
     });
   };
@@ -43,7 +51,7 @@ export function CancelAppointmentButton({ appointmentId }: CancelAppointmentButt
           disabled={isPending}
           className="text-xs"
         >
-          {isPending ? "Cancelling..." : "Cancel"}
+          {isPending ? strings.cancelling : strings.cancel}
         </Button>
       </form>
     </div>

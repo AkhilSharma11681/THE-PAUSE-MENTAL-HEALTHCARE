@@ -2,10 +2,16 @@ import Link from "next/link";
 import { requireRole } from "@/modules/auth";
 import { db } from "@/lib/db";
 import { formatClinicianType } from "@/modules/clinicians";
+import { getLocale, getDict } from "@/lib/i18n/server";
+
+// Language comes from a per-user cookie, so this route cannot be prerendered.
+export const instant = false;
 
 export default async function DashboardPage() {
   const user = await requireRole(["PATIENT", "GUARDIAN"]);
   const isGuardian = user.role === "GUARDIAN";
+  const locale = await getLocale();
+  const dict = await getDict(locale);
 
   const clinicians = await db.clinicianProfile.findMany({
     where: {
@@ -32,20 +38,21 @@ export default async function DashboardPage() {
   return (
     <main
       id="main-content"
+      lang={locale}
       className="flex-1 max-w-4xl mx-auto px-4 sm:px-6 py-16 sm:py-24 w-full flex flex-col justify-center"
     >
       <h1 className="font-heading text-2xl sm:text-3xl text-[var(--color-primary)] font-semibold mb-6">
-        Dashboard
+        {dict.dashboard.heading}
       </h1>
       <p className="text-base text-[var(--color-text)] leading-relaxed">
-        Nothing here yet.
+        {dict.dashboard.emptyState}
       </p>
       <p className="text-sm text-[var(--color-text-muted)] mt-2 leading-relaxed">
-        Booking opens soon.
+        {dict.dashboard.bookingOpensSoon}
       </p>
       {isGuardian && (
         <p className="text-sm text-[var(--color-text-muted)] mt-2 leading-relaxed">
-          Guardian access is not available yet.
+          {dict.dashboard.guardianNotAvailable}
         </p>
       )}
 
@@ -54,23 +61,23 @@ export default async function DashboardPage() {
           href="/dashboard/profile"
           className="text-[var(--color-primary)] hover:underline"
         >
-          Your profile
+          {dict.dashboard.yourProfile}
         </Link>
         <Link
           href="/dashboard/appointments"
           className="text-[var(--color-primary)] hover:underline"
         >
-          Your appointments
+          {dict.dashboard.yourAppointments}
         </Link>
       </div>
 
       <section className="mt-12 pt-8 border-t border-[var(--color-border)]">
         <h2 className="font-heading text-xl text-[var(--color-primary)] font-semibold mb-4">
-          Our clinicians
+          {dict.dashboard.ourClinicians}
         </h2>
         {clinicians.length === 0 ? (
           <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
-            Clinicians will appear here once they are verified.
+            {dict.dashboard.cliniciansEmptyState}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -86,7 +93,7 @@ export default async function DashboardPage() {
                   {clinician.user.name}
                 </Link>
                 <span className="text-sm text-[var(--color-text-muted)]">
-                  {formatClinicianType(clinician.type)}
+                  {dict.enums.clinicianType[clinician.type] ?? formatClinicianType(clinician.type)}
                 </span>
               </li>
             ))}
