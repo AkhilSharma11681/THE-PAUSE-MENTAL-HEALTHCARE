@@ -174,3 +174,97 @@ export async function updateClinicianPreferences(
   revalidatePath("/workspace");
   return { success: true };
 }
+
+const cancelAppointmentSchema = z
+  .object({
+    appointmentId: z.string().min(1).max(100),
+  })
+  .strict();
+
+export async function cancelByClinician(
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  const user = await requireRole(["CLINICIAN"]);
+
+  const clinicianProfile = await db.clinicianProfile.findUnique({
+    where: { userId: user.id, deletedAt: null },
+    select: { id: true },
+  });
+
+  if (!clinicianProfile) {
+    return { success: false, error: "Clinician profile not found." };
+  }
+
+  const raw = {
+    appointmentId: formData.get("appointmentId"),
+  };
+
+  const parsed = cancelAppointmentSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid appointment ID." };
+  }
+
+  const { appointmentId } = parsed.data;
+
+  try {
+    const result = await db.$transaction(async (tx) => {
+      // Ownership checked by clinicianProfile derived from the session (never from form input)
+      const appointment = await tx.appointment.findFirst({
+        where: {
+          id: appointmentId,
+          clinicianProfileId: clinicianProfile.id,
+        },
+        select: {
+          id: true,
+          startsAt: true,
+          status: true,
+        },
+      });
+
+      if (!appointment) {
+        return { success: false, error: "Appointment not found." };
+      }
+
+      // Only future CONFIRMED
+      const now = new Date();
+      if (appointment.status !== "CONFIRMED" || appointment.startsAt <= now) {
+        return {
+          success: false,
+          error: "Only future confirmed sessions can be cancelled.",
+        };
+      }
+
+      await tx.appointment.update({
+        where: { id: appointment.id },
+        data: {
+          status: "CANCELLED_BY_CLINICIAN",
+          cancelledAt: now,
+        },
+      });
+
+      // AuditLog APPOINTMENT_CANCEL_BY_CLINICIAN (entityType Appointment, metadata {} only) in the same transaction
+      await tx.auditLog.create({
+        data: {
+          actorUserId: user.id,
+          action: "APPOINTMENT_CANCEL_BY_CLINICIAN",
+          entityType: "Appointment",
+          entityId: appointment.id,
+          metadata: {},
+        },
+      });
+
+      return { success: true };
+    });
+
+    if (result.success) {
+      revalidatePath("/workspace");
+      revalidatePath("/workspace/patients");
+      revalidatePath("/dashboard/appointments");
+    }
+
+    return result;
+  } catch {
+    return { success: false, error: "Unable to cancel. Please try again." };
+  }
+}
+

@@ -432,8 +432,10 @@ export async function cancelBooking(
 
     revalidatePath("/dashboard/appointments");
     return result;
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Database error";
-    return { success: false, error: message };
+  } catch {
+    return {
+      success: false,
+      error: "Unable to cancel appointment. Please try again.",
+    };
   }
 }

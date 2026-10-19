@@ -5,6 +5,16 @@ export {
   IST_OFFSET_MS,
 } from "./slots";
 
+export {
+  formatIst,
+  formatIstDate,
+  formatModeLabel,
+  formatStatusLabel,
+  groupByIstDay,
+  summarizePatients,
+  canClinicianCancel,
+} from "./day-groups";
+
 export type {
   Slot,
   RuleSlotInput,
@@ -13,3 +23,10 @@ export type {
   GenerateSlotsParams,
   AvailabilityRuleInput,
 } from "./slots";
+
+export type {
+  DayGroupedAppointments,
+  PatientAppointmentInput,
+  PatientSummary,
+} from "./day-groups";
+

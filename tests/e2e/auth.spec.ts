@@ -32,6 +32,7 @@ test.describe('Unauthenticated redirects and optimistic proxy', () => {
     '/dashboard/clinicians/x',
     '/workspace',
     '/workspace/availability',
+    '/workspace/patients',
     '/admin',
     '/admin/clinicians/test-clinician-id',
     '/admin/applications',
@@ -267,7 +268,7 @@ test.describe('Role-based access control and area isolation', () => {
     }
     expect(workRes?.status()).toBe(200);
     await expect(page.locator('h1')).toContainText('Today');
-    await expect(page.getByText('No appointments.')).toBeVisible();
+    await expect(page.getByText('No sessions today.')).toBeVisible();
     await expect(page.getByText(clinicianUser.email)).toBeVisible();
 
     // Blocked areas return 404

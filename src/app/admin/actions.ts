@@ -104,9 +104,11 @@ export async function updateClinicianRegistration(
     revalidatePath("/admin");
     revalidatePath(`/admin/clinicians/${clinicianProfileId}`);
     return result;
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Database error";
-    return { success: false, error: message };
+  } catch {
+    return {
+      success: false,
+      error: "Unable to update registration. Please try again.",
+    };
   }
 }
 
@@ -187,9 +189,8 @@ export async function transitionClinicianStatus(
     revalidatePath("/admin");
     revalidatePath(`/admin/clinicians/${clinicianProfileId}`);
     return result;
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Database error";
-    return { success: false, error: message };
+  } catch {
+    return { success: false, error: "Unable to update status. Please try again." };
   }
 }
 
@@ -269,9 +270,11 @@ export async function updateApplicationStatus(
     revalidatePath("/admin/applications");
     revalidatePath(`/admin/applications/${applicationId}`);
     return result;
-  } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : "Database error";
-    return { success: false, error: message };
+  } catch {
+    return {
+      success: false,
+      error: "Unable to update application status. Please try again.",
+    };
   }
 }
 
