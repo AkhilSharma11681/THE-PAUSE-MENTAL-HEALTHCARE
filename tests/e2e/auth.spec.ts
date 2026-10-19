@@ -34,6 +34,8 @@ test.describe('Unauthenticated redirects and optimistic proxy', () => {
     '/workspace/availability',
     '/admin',
     '/admin/clinicians/test-clinician-id',
+    '/admin/applications',
+    '/admin/applications/x',
   ];
 
   for (const route of protectedRoutes) {

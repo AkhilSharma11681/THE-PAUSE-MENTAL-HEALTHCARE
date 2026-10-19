@@ -61,6 +61,7 @@ The following capabilities are explicitly out of scope for V1 and marked for sub
 ## 4. Before public launch
 
 - [ ] consent capture, privacy policy, terms, lawyer review.
+- [ ] IP-based rate limit or CAPTCHA for /careers, because the current limit is per email only.
 
 ---
 

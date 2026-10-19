@@ -40,9 +40,17 @@ export default async function AdminPage() {
       id="main-content"
       className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 w-full"
     >
-      <h1 className="font-heading text-xl sm:text-2xl text-[var(--color-primary)] font-semibold mb-6">
-        Clinicians
-      </h1>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="font-heading text-xl sm:text-2xl text-[var(--color-primary)] font-semibold">
+          Clinicians
+        </h1>
+        <Link
+          href="/admin/applications"
+          className="underline text-sm text-[var(--color-primary)] font-medium hover:opacity-80 transition-opacity min-h-[44px] inline-flex items-center"
+        >
+          Applications
+        </Link>
+      </div>
       <div className="w-full overflow-x-auto border border-[var(--color-border)] rounded-md bg-[var(--color-card)]">
         <table className="w-full text-left text-sm font-body border-collapse">
           <caption className="sr-only">Clinicians</caption>

@@ -192,3 +192,86 @@ export async function transitionClinicianStatus(
     return { success: false, error: message };
   }
 }
+
+const updateApplicationStatusSchema = z
+  .object({
+    applicationId: z.string().min(1).max(100),
+    status: z.enum([
+      "SUBMITTED",
+      "UNDER_REVIEW",
+      "SHORTLISTED",
+      "REJECTED",
+      "HIRED",
+    ]),
+  })
+  .strict();
+
+export async function updateApplicationStatus(
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  const adminUser = await requireRole(["ADMIN"]);
+
+  const raw = {
+    applicationId: formData.get("applicationId"),
+    status: formData.get("status"),
+  };
+
+  const parsed = updateApplicationStatusSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: "Invalid status update request." };
+  }
+
+  const { applicationId, status } = parsed.data;
+  const { ip, userAgent } = await getClientMetadata();
+
+  try {
+    const result = await db.$transaction(async (tx) => {
+      const application = await tx.careerApplication.findUnique({
+        where: { id: applicationId },
+        select: { id: true, status: true },
+      });
+
+      if (!application) {
+        return { success: false, error: "Career application not found." };
+      }
+
+      const fromStatus = application.status;
+      const toStatus = status;
+
+      await tx.careerApplication.update({
+        where: { id: application.id },
+        data: {
+          status: toStatus,
+          reviewedByAdminId: adminUser.id,
+          reviewedAt: new Date(),
+        },
+      });
+
+      // Writes AuditLog APPLICATION_STATUS (entityType CareerApplication, metadata {from,to} only, in the same transaction)
+      await tx.auditLog.create({
+        data: {
+          actorUserId: adminUser.id,
+          action: "APPLICATION_STATUS",
+          entityType: "CareerApplication",
+          entityId: application.id,
+          ipAddress: ip,
+          userAgent: userAgent,
+          metadata: {
+            from: fromStatus,
+            to: toStatus,
+          },
+        },
+      });
+
+      return { success: true };
+    });
+
+    revalidatePath("/admin/applications");
+    revalidatePath(`/admin/applications/${applicationId}`);
+    return result;
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Database error";
+    return { success: false, error: message };
+  }
+}
+
