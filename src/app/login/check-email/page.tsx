@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 
+import { getLocale, getDict } from "@/lib/i18n/server";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
+
 export const metadata: Metadata = {
   title: "Check your email — THE PAUSE",
   robots: {
@@ -8,18 +11,25 @@ export const metadata: Metadata = {
   },
 };
 
-export default function CheckEmailPage() {
+export default async function CheckEmailPage() {
+  const locale = await getLocale();
+  const dict = await getDict(locale);
+
   return (
     <main
       id="main-content"
+      lang={locale}
       className="flex-1 flex flex-col justify-center items-center px-4 sm:px-6 py-12"
     >
       <div className="w-full max-w-md flex flex-col gap-4">
+        <div className="flex justify-end">
+          <LanguageSwitch currentLocale={locale} />
+        </div>
         <h1 className="font-heading text-2xl sm:text-3xl text-[var(--color-primary)] font-semibold">
-          Sign in
+          {dict.checkEmail.heading}
         </h1>
         <p className="text-sm sm:text-base text-[var(--color-text)] leading-relaxed">
-          If that address can receive a link, it is on its way. The link works for 15 minutes.
+          {dict.checkEmail.body}
         </p>
       </div>
     </main>
