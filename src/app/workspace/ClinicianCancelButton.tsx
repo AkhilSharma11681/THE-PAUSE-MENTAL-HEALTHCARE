@@ -17,10 +17,20 @@ import { Alert } from "@/components/ui/Alert";
 
 interface ClinicianCancelButtonProps {
   appointmentId: string;
+  strings: {
+    cancelSession: string;
+    dialogTitle: string;
+    dialogDescription: string;
+    keepSession: string;
+    cancelling: string;
+    cancelFailed: string;
+    closeDialog: string;
+  };
 }
 
 export function ClinicianCancelButton({
   appointmentId,
+  strings,
 }: ClinicianCancelButtonProps) {
   const [open, setOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -34,7 +44,7 @@ export function ClinicianCancelButton({
     startTransition(async () => {
       const res = await cancelByClinician(formData);
       if (!res.success) {
-        setError(res.error || "Unable to cancel session.");
+        setError(res.error || strings.cancelFailed);
       } else {
         setOpen(false);
       }
@@ -45,14 +55,14 @@ export function ClinicianCancelButton({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="secondary" size="sm" className="text-xs min-h-[44px]">
-          Cancel session
+          {strings.cancelSession}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent closeAriaLabel={strings.closeDialog}>
         <DialogHeader>
-          <DialogTitle>Cancel session</DialogTitle>
+          <DialogTitle>{strings.dialogTitle}</DialogTitle>
           <DialogDescription>
-            Cancel this session? The patient will see it as cancelled.
+            {strings.dialogDescription}
           </DialogDescription>
         </DialogHeader>
 
@@ -70,7 +80,7 @@ export function ClinicianCancelButton({
               disabled={isPending}
               className="min-h-[44px]"
             >
-              Keep session
+              {strings.keepSession}
             </Button>
           </DialogClose>
           <Button
@@ -80,7 +90,7 @@ export function ClinicianCancelButton({
             onClick={handleConfirmCancel}
             className="min-h-[44px]"
           >
-            {isPending ? "Cancelling..." : "Cancel session"}
+            {isPending ? strings.cancelling : strings.cancelSession}
           </Button>
         </DialogFooter>
       </DialogContent>

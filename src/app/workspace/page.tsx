@@ -2,17 +2,20 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/modules/auth";
 import {
-  formatIst,
-  formatIstDate,
-  formatModeLabel,
-  formatStatusLabel,
   groupByIstDay,
   canClinicianCancel,
 } from "@/modules/availability";
+import { getLocale, getDict } from "@/lib/i18n/server";
+import { formatIstDate, formatIstTimeOnly } from "@/lib/i18n/format";
 import { ClinicianCancelButton } from "./ClinicianCancelButton";
+
+// Language comes from a per-user cookie, so this route cannot be prerendered.
+export const instant = false;
 
 export default async function WorkspacePage() {
   const user = await requireRole(["CLINICIAN"]);
+  const locale = await getLocale();
+  const dict = await getDict(locale);
   const now = new Date();
 
   const clinicianProfile = await db.clinicianProfile.findUnique({
@@ -62,25 +65,36 @@ export default async function WorkspacePage() {
   // Group upcoming by IST date
   const upcomingByDate = new Map<string, typeof upcoming>();
   for (const appt of upcoming) {
-    const dateKey = formatIstDate(appt.startsAt);
+    const dateKey = formatIstDate(appt.startsAt, dict);
     const list = upcomingByDate.get(dateKey) || [];
     list.push(appt);
     upcomingByDate.set(dateKey, list);
   }
 
+  const cancelStrings = {
+    cancelSession: dict.workspace.cancelSession,
+    dialogTitle: dict.workspace.dialogTitle,
+    dialogDescription: dict.workspace.dialogDescription,
+    keepSession: dict.workspace.keepSession,
+    cancelling: dict.workspace.cancelling,
+    cancelFailed: dict.workspace.cancelFailed,
+    closeDialog: dict.shell.dialog.closeAriaLabel,
+  };
+
   return (
     <main
       id="main-content"
+      lang={locale}
       className="flex-1 max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12 w-full space-y-10"
     >
       {/* Header with Title "Today" and IST date, plus navigation links */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[var(--color-border)] pb-6">
         <div>
           <h1 className="font-heading text-2xl sm:text-3xl text-[var(--color-primary)] font-semibold">
-            Today
+            {dict.workspace.heading}
           </h1>
           <p className="text-sm text-[var(--color-text-muted)] mt-1">
-            {formatIstDate(now)}
+            {formatIstDate(now, dict)}
           </p>
         </div>
         <div className="flex items-center gap-4">
@@ -88,13 +102,13 @@ export default async function WorkspacePage() {
             href="/workspace/patients"
             className="text-sm font-medium text-[var(--color-primary)] hover:underline inline-flex items-center min-h-[44px]"
           >
-            Patients
+            {dict.workspace.patients}
           </Link>
           <Link
             href="/workspace/availability"
             className="text-sm font-medium text-[var(--color-primary)] hover:underline inline-flex items-center min-h-[44px]"
           >
-            Manage availability →
+            {dict.workspace.manageAvailability}
           </Link>
         </div>
       </div>
@@ -105,27 +119,27 @@ export default async function WorkspacePage() {
           id="today-heading"
           className="font-heading text-lg sm:text-xl text-[var(--color-primary)] font-semibold"
         >
-          Today
+          {dict.workspace.todayHeading}
         </h2>
         <div className="w-full overflow-x-auto border border-[var(--color-border)] rounded-md bg-[var(--color-card)]">
           <table className="w-full text-left text-sm font-body border-collapse">
-            <caption className="sr-only">Today&apos;s sessions</caption>
+            <caption className="sr-only">{dict.workspace.todayCaption}</caption>
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Time (IST)
+                  {dict.workspace.colTime}
                 </th>
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Patient
+                  {dict.workspace.colPatient}
                 </th>
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Mode
+                  {dict.workspace.colMode}
                 </th>
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Status
+                  {dict.workspace.colStatus}
                 </th>
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)] text-right">
-                  Action
+                  {dict.workspace.colAction}
                 </th>
               </tr>
             </thead>
@@ -136,7 +150,7 @@ export default async function WorkspacePage() {
                     colSpan={5}
                     className="p-6 text-center text-[var(--color-text-muted)]"
                   >
-                    No sessions today.
+                    {dict.workspace.noSessionsToday}
                   </td>
                 </tr>
               ) : (
@@ -149,22 +163,25 @@ export default async function WorkspacePage() {
                       className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface)] transition-colors"
                     >
                       <td className="p-3 font-medium text-[var(--color-text)]">
-                        {formatIst(appt.startsAt)}
+                        {formatIstTimeOnly(appt.startsAt, dict)}
                       </td>
                       <td className="p-3 text-[var(--color-text)]">
                         {appt.patientProfile.user.name}
                       </td>
                       <td className="p-3 text-[var(--color-text-muted)]">
-                        {formatModeLabel(appt.mode)}
+                        {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}
                       </td>
                       <td className="p-3 text-[var(--color-text-muted)]">
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-[var(--color-border)]">
-                          {formatStatusLabel(appt.status)}
+                          {(dict.enums.appointmentStatusClinician as Record<string, string>)[appt.status] || appt.status}
                         </span>
                       </td>
                       <td className="p-3 text-right">
                         {showCancel && (
-                          <ClinicianCancelButton appointmentId={appt.id} />
+                          <ClinicianCancelButton
+                            appointmentId={appt.id}
+                            strings={cancelStrings}
+                          />
                         )}
                       </td>
                     </tr>
@@ -175,7 +192,7 @@ export default async function WorkspacePage() {
           </table>
         </div>
         <p className="text-xs text-[var(--color-text-muted)] mt-2">
-          The patient is not notified automatically yet.
+          {dict.workspace.patientNotNotified}
         </p>
       </section>
 
@@ -185,11 +202,11 @@ export default async function WorkspacePage() {
           id="upcoming-heading"
           className="font-heading text-lg sm:text-xl text-[var(--color-primary)] font-semibold"
         >
-          Upcoming
+          {dict.workspace.upcomingHeading}
         </h2>
         {upcoming.length === 0 ? (
           <div className="w-full border border-[var(--color-border)] rounded-md bg-[var(--color-card)] p-6 text-center text-sm text-[var(--color-text-muted)]">
-            No upcoming sessions.
+            {dict.workspace.noUpcomingSessions}
           </div>
         ) : (
           <div className="space-y-6">
@@ -201,24 +218,24 @@ export default async function WorkspacePage() {
                 <div className="w-full overflow-x-auto border border-[var(--color-border)] rounded-md bg-[var(--color-card)]">
                   <table className="w-full text-left text-sm font-body border-collapse">
                     <caption className="sr-only">
-                      Sessions on {dateStr}
+                      {dict.workspace.upcomingCaption(dateStr)}
                     </caption>
                     <thead>
                       <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
                         <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          Time (IST)
+                          {dict.workspace.colTime}
                         </th>
                         <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          Patient
+                          {dict.workspace.colPatient}
                         </th>
                         <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          Mode
+                          {dict.workspace.colMode}
                         </th>
                         <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          Status
+                          {dict.workspace.colStatus}
                         </th>
                         <th scope="col" className="p-3 font-medium text-[var(--color-text)] text-right">
-                          Action
+                          {dict.workspace.colAction}
                         </th>
                       </tr>
                     </thead>
@@ -232,22 +249,25 @@ export default async function WorkspacePage() {
                             className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface)] transition-colors"
                           >
                             <td className="p-3 font-medium text-[var(--color-text)]">
-                              {formatIst(appt.startsAt)}
+                              {formatIstTimeOnly(appt.startsAt, dict)}
                             </td>
                             <td className="p-3 text-[var(--color-text)]">
                               {appt.patientProfile.user.name}
                             </td>
                             <td className="p-3 text-[var(--color-text-muted)]">
-                              {formatModeLabel(appt.mode)}
+                              {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}
                             </td>
                             <td className="p-3 text-[var(--color-text-muted)]">
                               <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-[var(--color-border)]">
-                                {formatStatusLabel(appt.status)}
+                                {(dict.enums.appointmentStatusClinician as Record<string, string>)[appt.status] || appt.status}
                               </span>
                             </td>
                             <td className="p-3 text-right">
                               {showCancel && (
-                                <ClinicianCancelButton appointmentId={appt.id} />
+                                <ClinicianCancelButton
+                                  appointmentId={appt.id}
+                                  strings={cancelStrings}
+                                />
                               )}
                             </td>
                           </tr>
@@ -261,7 +281,7 @@ export default async function WorkspacePage() {
           </div>
         )}
         <p className="text-xs text-[var(--color-text-muted)] mt-2">
-          The patient is not notified automatically yet.
+          {dict.workspace.patientNotNotified}
         </p>
       </section>
 
@@ -271,24 +291,24 @@ export default async function WorkspacePage() {
           id="recent-heading"
           className="font-heading text-lg sm:text-xl text-[var(--color-primary)] font-semibold"
         >
-          Recent
+          {dict.workspace.recentHeading}
         </h2>
         <div className="w-full overflow-x-auto border border-[var(--color-border)] rounded-md bg-[var(--color-card)]">
           <table className="w-full text-left text-sm font-body border-collapse">
-            <caption className="sr-only">Recent sessions</caption>
+            <caption className="sr-only">{dict.workspace.recentCaption}</caption>
             <thead>
               <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Time (IST)
+                  {dict.workspace.colTime}
                 </th>
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Patient
+                  {dict.workspace.colPatient}
                 </th>
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Mode
+                  {dict.workspace.colMode}
                 </th>
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                  Status
+                  {dict.workspace.colStatus}
                 </th>
               </tr>
             </thead>
@@ -299,7 +319,7 @@ export default async function WorkspacePage() {
                     colSpan={4}
                     className="p-6 text-center text-[var(--color-text-muted)]"
                   >
-                    No recent sessions.
+                    {dict.workspace.noRecentSessions}
                   </td>
                 </tr>
               ) : (
@@ -309,17 +329,17 @@ export default async function WorkspacePage() {
                     className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface)] transition-colors"
                   >
                     <td className="p-3 font-medium text-[var(--color-text)]">
-                      {formatIstDate(appt.startsAt)}, {formatIst(appt.startsAt)}
+                      {formatIstDate(appt.startsAt, dict)}, {formatIstTimeOnly(appt.startsAt, dict)}
                     </td>
                     <td className="p-3 text-[var(--color-text)]">
                       {appt.patientProfile.user.name}
                     </td>
                     <td className="p-3 text-[var(--color-text-muted)]">
-                      {formatModeLabel(appt.mode)}
+                      {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}
                     </td>
                     <td className="p-3 text-[var(--color-text-muted)]">
                       <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-[var(--color-border)]">
-                        {formatStatusLabel(appt.status)}
+                        {(dict.enums.appointmentStatusClinician as Record<string, string>)[appt.status] || appt.status}
                       </span>
                     </td>
                   </tr>
@@ -332,3 +352,4 @@ export default async function WorkspacePage() {
     </main>
   );
 }
+

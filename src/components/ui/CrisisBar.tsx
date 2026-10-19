@@ -1,12 +1,20 @@
 // src/components/ui/CrisisBar.tsx
-import React from 'react';
+import React, { Suspense } from 'react';
 import clsx from 'clsx';
+import { en } from '@/lib/i18n/en';
+import { hi } from '@/lib/i18n/hi';
+import type { Dictionary, Locale } from '@/lib/i18n/types';
+import { getLocale, getDict } from '@/lib/i18n/server';
 
-export interface CrisisBarProps extends React.HTMLAttributes<HTMLElement> {
+export interface CrisisBarViewProps extends React.HTMLAttributes<HTMLElement> {
+  dict: Dictionary;
+  locale?: Locale;
   className?: string;
 }
 
-export const CrisisBar: React.FC<CrisisBarProps> = ({ className, ...props }) => {
+export function CrisisBarView({ dict, locale, className, ...props }: CrisisBarViewProps) {
+  const s = dict.shell.crisisBar;
+
   return (
     <aside
       className={clsx(
@@ -15,22 +23,23 @@ export const CrisisBar: React.FC<CrisisBarProps> = ({ className, ...props }) => 
         className
       )}
       role="region"
-      aria-label="Emergency and crisis assistance"
+      aria-label={s.ariaLabel}
+      lang={locale}
       {...props}
     >
       <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-center text-center text-[#E8DEC8] leading-tight sm:leading-normal">
         {/* Row 1 */}
         <div className="flex items-center justify-center">
-          <span className="sm:hidden">Distress? Call{' '}</span>
-          <span className="hidden sm:inline">If you are in distress, call{' '}</span>
+          <span className="sm:hidden">{s.distressPromptMobile}</span>
+          <span className="hidden sm:inline">{s.distressPromptDesktop}</span>
           <a
             href="tel:14416"
             className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-1 focus-visible:outline-2 focus-visible:outline-[#FFFDF8] focus-visible:outline-offset-2 rounded-xs transition-colors"
           >
-            Tele-MANAS 14416
+            {s.teleManasName}14416
           </a>
-          <span className="sm:hidden"> (free, 24x7)</span>
-          <span className="hidden sm:inline"> (free, 24x7).</span>
+          <span className="sm:hidden">{s.freePrefix}24x7{s.freeSuffixMobile}</span>
+          <span className="hidden sm:inline">{s.freePrefix}24x7{s.freeSuffixDesktop}</span>
         </div>
 
         {/* Separator on desktop */}
@@ -40,8 +49,8 @@ export const CrisisBar: React.FC<CrisisBarProps> = ({ className, ...props }) => 
 
         {/* Row 2 */}
         <div className="flex items-center justify-center">
-          <span className="sm:hidden">Immediate danger? Call{' '}</span>
-          <span className="hidden sm:inline">In immediate danger, call{' '}</span>
+          <span className="sm:hidden">{s.dangerPromptMobile}</span>
+          <span className="hidden sm:inline">{s.dangerPromptDesktop}</span>
           <a
             href="tel:112"
             className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-1.5 focus-visible:outline-2 focus-visible:outline-[#FFFDF8] focus-visible:outline-offset-2 rounded-xs transition-colors"
@@ -52,4 +61,33 @@ export const CrisisBar: React.FC<CrisisBarProps> = ({ className, ...props }) => 
       </div>
     </aside>
   );
-};
+}
+
+interface CrisisBarFromCookieProps extends React.HTMLAttributes<HTMLElement> {
+  className?: string;
+}
+
+async function CrisisBarFromCookie({ className, ...props }: CrisisBarFromCookieProps) {
+  const locale = await getLocale();
+  const dict = await getDict(locale);
+  return <CrisisBarView dict={dict} locale={locale} className={className} {...props} />;
+}
+
+export interface CrisisBarProps extends React.HTMLAttributes<HTMLElement> {
+  className?: string;
+  lang?: Locale;
+}
+
+export function CrisisBar({ lang, className, ...props }: CrisisBarProps) {
+  if (lang) {
+    const dict = lang === 'hi' ? hi : en;
+    return <CrisisBarView dict={dict} locale={lang} className={className} {...props} />;
+  }
+
+  return (
+    <Suspense fallback={<CrisisBarView dict={en} locale="en" className={className} {...props} />}>
+      <CrisisBarFromCookie className={className} {...props} />
+    </Suspense>
+  );
+}
+

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireRole } from "@/modules/auth";
 import { rulesOverlap } from "@/modules/availability";
 import { revalidatePath } from "next/cache";
+import { getDict } from "@/lib/i18n/server";
 
 const timeStringSchema = z
   .string()
@@ -27,6 +28,7 @@ export async function addAvailabilityRule(
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
   const user = await requireRole(["CLINICIAN"]);
+  const dict = await getDict();
 
   const clinicianProfile = await db.clinicianProfile.findUnique({
     where: { userId: user.id, deletedAt: null },
@@ -34,7 +36,7 @@ export async function addAvailabilityRule(
   });
 
   if (!clinicianProfile) {
-    return { success: false, error: "Clinician profile not found." };
+    return { success: false, error: dict.availability.clinicianProfileNotFound };
   }
 
   const raw = {
@@ -45,7 +47,7 @@ export async function addAvailabilityRule(
 
   const parsed = addRuleSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: "Invalid day or time format." };
+    return { success: false, error: dict.availability.invalidDayOrTime };
   }
 
   const { dayOfWeek, startTime, endTime } = parsed.data;
@@ -53,11 +55,11 @@ export async function addAvailabilityRule(
   const endMinute = parseTimeToMinutes(endTime);
 
   if (startMinute === endMinute) {
-    return { success: false, error: "Start time and end time cannot be equal." };
+    return { success: false, error: dict.availability.startEndNotEqual };
   }
 
   if (startMinute < 0 || startMinute > 1439 || endMinute < 0 || endMinute > 1439) {
-    return { success: false, error: "Minutes must be between 0 and 1439." };
+    return { success: false, error: dict.availability.minutesRange };
   }
 
   const newRuleInput = { dayOfWeek, startMinute, endMinute };
@@ -80,7 +82,7 @@ export async function addAvailabilityRule(
     if (rulesOverlap(existing, newRuleInput)) {
       return {
         success: false,
-        error: "This availability rule overlaps with an existing rule.",
+        error: dict.availability.ruleOverlaps,
       };
     }
   }
@@ -103,6 +105,7 @@ export async function deleteAvailabilityRule(
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
   const user = await requireRole(["CLINICIAN"]);
+  const dict = await getDict();
 
   const clinicianProfile = await db.clinicianProfile.findUnique({
     where: { userId: user.id, deletedAt: null },
@@ -110,12 +113,12 @@ export async function deleteAvailabilityRule(
   });
 
   if (!clinicianProfile) {
-    return { success: false, error: "Clinician profile not found." };
+    return { success: false, error: dict.availability.clinicianProfileNotFound };
   }
 
   const ruleId = formData.get("ruleId")?.toString();
   if (!ruleId) {
-    return { success: false, error: "Rule ID is required." };
+    return { success: false, error: dict.availability.ruleIdRequired };
   }
 
   await db.availabilityRule.deleteMany({
@@ -142,6 +145,7 @@ export async function updateClinicianPreferences(
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
   const user = await requireRole(["CLINICIAN"]);
+  const dict = await getDict();
 
   const clinicianProfile = await db.clinicianProfile.findUnique({
     where: { userId: user.id, deletedAt: null },
@@ -149,7 +153,7 @@ export async function updateClinicianPreferences(
   });
 
   if (!clinicianProfile) {
-    return { success: false, error: "Clinician profile not found." };
+    return { success: false, error: dict.availability.clinicianProfileNotFound };
   }
 
   const raw = {
@@ -159,7 +163,7 @@ export async function updateClinicianPreferences(
 
   const parsed = preferencesSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: "Invalid preferences input." };
+    return { success: false, error: dict.availability.invalidPreferences };
   }
 
   await db.clinicianProfile.update({
@@ -185,6 +189,7 @@ export async function cancelByClinician(
   formData: FormData
 ): Promise<{ success: boolean; error?: string }> {
   const user = await requireRole(["CLINICIAN"]);
+  const dict = await getDict();
 
   const clinicianProfile = await db.clinicianProfile.findUnique({
     where: { userId: user.id, deletedAt: null },
@@ -192,7 +197,7 @@ export async function cancelByClinician(
   });
 
   if (!clinicianProfile) {
-    return { success: false, error: "Clinician profile not found." };
+    return { success: false, error: dict.workspace.clinicianProfileNotFound };
   }
 
   const raw = {
@@ -201,7 +206,7 @@ export async function cancelByClinician(
 
   const parsed = cancelAppointmentSchema.safeParse(raw);
   if (!parsed.success) {
-    return { success: false, error: "Invalid appointment ID." };
+    return { success: false, error: dict.workspace.invalidAppointmentId };
   }
 
   const { appointmentId } = parsed.data;
@@ -222,7 +227,7 @@ export async function cancelByClinician(
       });
 
       if (!appointment) {
-        return { success: false, error: "Appointment not found." };
+        return { success: false, error: dict.workspace.appointmentNotFound };
       }
 
       // Only future CONFIRMED
@@ -230,7 +235,7 @@ export async function cancelByClinician(
       if (appointment.status !== "CONFIRMED" || appointment.startsAt <= now) {
         return {
           success: false,
-          error: "Only future confirmed sessions can be cancelled.",
+          error: dict.workspace.onlyFutureCanBeCancelled,
         };
       }
 
@@ -264,7 +269,7 @@ export async function cancelByClinician(
 
     return result;
   } catch {
-    return { success: false, error: "Unable to cancel. Please try again." };
+    return { success: false, error: dict.workspace.cancelError };
   }
 }
 

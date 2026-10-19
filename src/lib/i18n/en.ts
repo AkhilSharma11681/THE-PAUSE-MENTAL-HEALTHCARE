@@ -3,6 +3,8 @@ import type {
   AppointmentMode,
   AppointmentStatus,
   Language,
+  VerificationStatus,
+  Role,
 } from "@prisma/client";
 
 const common = {
@@ -125,6 +127,122 @@ const appointments = {
   statusNoShow: "No show",
 };
 
+const workspace = {
+  title: "Workspace — THE PAUSE",
+  heading: "Today",
+  patients: "Patients",
+  manageAvailability: "Manage availability →",
+  todayHeading: "Today",
+  todayCaption: "Today's sessions",
+  colTime: "Time (IST)",
+  colPatient: "Patient",
+  colMode: "Mode",
+  colStatus: "Status",
+  colAction: "Action",
+  noSessionsToday: "No sessions today.",
+  patientNotNotified: "The patient is not notified automatically yet.",
+  upcomingHeading: "Upcoming",
+  noUpcomingSessions: "No upcoming sessions.",
+  upcomingCaption: (dateStr: string) => `Sessions on ${dateStr}`,
+  recentHeading: "Recent",
+  noRecentSessions: "No recent sessions.",
+  recentCaption: "Recent sessions",
+  cancelSession: "Cancel session",
+  dialogTitle: "Cancel session",
+  dialogDescription:
+    "Cancel this session? The patient will see it as cancelled.",
+  keepSession: "Keep session",
+  cancelling: "Cancelling...",
+  cancelFailed: "Unable to cancel session.",
+  clinicianProfileNotFound: "Clinician profile not found.",
+  invalidAppointmentId: "Invalid appointment ID.",
+  appointmentNotFound: "Appointment not found.",
+  onlyFutureCanBeCancelled: "Only future confirmed sessions can be cancelled.",
+  cancelError: "Unable to cancel. Please try again.",
+};
+
+const patients = {
+  backToToday: "← Back to Today",
+  heading: "Patients",
+  caption: "Patients",
+  colName: "Name",
+  colSessions: "Sessions",
+  colLastSession: "Last session",
+  colNextSession: "Next session",
+  noPatients: "No patients yet.",
+  nameUnknown: "Unknown",
+  none: "None",
+};
+
+const availability = {
+  backToToday: "← Back to Today",
+  heading: "Availability & Preferences",
+  subtitle: "Configure your working hours and session settings.",
+  preferencesHeading: "Session Preferences",
+  acceptingNewPatients: "Accepting new patients",
+  sessionLength: "Session Length",
+  durationMinutes: (n: number) => `${n} minutes`,
+  savePreferences: "Save preferences",
+  saving: "Saving...",
+  preferencesSaved: "Preferences saved.",
+  failedToSavePreferences: "Failed to save preferences.",
+  rulesHeading: "Weekly Availability Rules",
+  noRules: "No availability rules set. Add your recurring working hours below.",
+  nextDayBadge: "(next day)",
+  delete: "Delete",
+  ruleRemoved: "Availability rule removed.",
+  failedToDeleteRule: "Failed to delete availability rule.",
+  addRuleHeading: "Add Availability Rule",
+  weekdayLabel: "Weekday",
+  startTimeLabel: "Start time (24h)",
+  startTimePlaceholder: "09:00",
+  endTimeLabel: "End time (24h)",
+  endTimePlaceholder: "17:00",
+  hint: "A slot that ends after midnight is fine, for example 22:00 to 01:00.",
+  addRule: "Add rule",
+  adding: "Adding...",
+  ruleAdded: "Availability rule added.",
+  failedToAddRule: "Failed to add availability rule.",
+  clinicianProfileNotFound: "Clinician profile not found.",
+  invalidDayOrTime: "Invalid day or time format.",
+  startEndNotEqual: "Start time and end time cannot be equal.",
+  minutesRange: "Minutes must be between 0 and 1439.",
+  ruleOverlaps: "This availability rule overlaps with an existing rule.",
+  ruleIdRequired: "Rule ID is required.",
+  durationInvalid: "Session duration must be 30, 45, 50, or 60 minutes",
+  invalidPreferences: "Invalid preferences input.",
+};
+
+const shell = {
+  crisisBar: {
+    ariaLabel: "Emergency and crisis assistance",
+    distressPromptMobile: "Distress? Call ",
+    distressPromptDesktop: "If you are in distress, call ",
+    teleManasName: "Tele-MANAS ",
+    freePrefix: " (free, ",
+    freeSuffixMobile: ")",
+    freeSuffixDesktop: ").",
+    dangerPromptMobile: "Immediate danger? Call ",
+    dangerPromptDesktop: "In immediate danger, call ",
+  },
+  dialog: {
+    closeAriaLabel: "Close dialog",
+  },
+  button: {
+    loadingText: "Please wait...",
+  },
+  logo: {
+    ariaLabel: "THE PAUSE",
+    wordmark: "THE PAUSE",
+  },
+  notFound: {
+    title: "Not Found — THE PAUSE",
+    heading: "404",
+    message: "This page could not be found.",
+    returnHome: "Return home",
+  },
+};
+
 const clinicianType: Record<ClinicianType, string> = {
   COUNSELOR: "Counsellor",
   PSYCHOLOGIST: "Psychologist",
@@ -161,6 +279,20 @@ const appointmentStatusClinician: Record<AppointmentStatus, string> = {
   NO_SHOW_CLINICIAN: "No-show",
 };
 
+const verificationStatus: Record<VerificationStatus, string> = {
+  PENDING: "Pending",
+  VERIFIED: "Verified",
+  SUSPENDED: "Suspended",
+  REJECTED: "Rejected",
+};
+
+const role: Record<Role, string> = {
+  PATIENT: "Patient",
+  CLINICIAN: "Clinician",
+  GUARDIAN: "Guardian",
+  ADMIN: "Admin",
+};
+
 const language: Record<Language, string> = {
   EN: "English",
   HI: "Hindi",
@@ -176,6 +308,8 @@ const enums = {
   appointmentStatus: appointmentStatusPatient,
   appointmentStatusPatient,
   appointmentStatusClinician,
+  verificationStatus,
+  role,
   language,
 };
 
@@ -237,6 +371,10 @@ export const en = {
   profile,
   booking,
   appointments,
+  workspace,
+  patients,
+  availability,
+  shell,
   enums,
   dates,
 };

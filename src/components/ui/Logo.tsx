@@ -5,11 +5,13 @@ import clsx from 'clsx';
 export interface LogoProps extends React.HTMLAttributes<HTMLDivElement> {
   barsOnly?: boolean;
   size?: 'sm' | 'md' | 'lg';
+  label?: string;
 }
 
 export const Logo: React.FC<LogoProps> = ({
   barsOnly = false,
   size = 'md',
+  label = 'THE PAUSE',
   className,
   ...props
 }) => {
@@ -23,7 +25,7 @@ export const Logo: React.FC<LogoProps> = ({
     <div
       className={clsx('inline-flex items-center gap-2.5 select-none', className)}
       role="img"
-      aria-label="THE PAUSE"
+      aria-label={label}
       {...props}
     >
       {/* Two soft vertical bars (the pause symbol) */}
@@ -67,7 +69,7 @@ export const Logo: React.FC<LogoProps> = ({
           )}
           style={{ fontFamily: 'var(--font-heading)' }}
         >
-          THE PAUSE
+          {label}
         </span>
       )}
     </div>
