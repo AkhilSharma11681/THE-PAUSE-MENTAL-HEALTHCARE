@@ -6,6 +6,7 @@ import { requireRole } from "@/modules/auth";
 import { rulesOverlap } from "@/modules/availability";
 import { revalidatePath } from "next/cache";
 import { getDict } from "@/lib/i18n/server";
+import { notifyCancellation } from "@/lib/email/cancellation";
 
 const timeStringSchema = z
   .string()
@@ -262,6 +263,10 @@ export async function cancelByClinician(
     });
 
     if (result.success) {
+      void notifyCancellation({
+        appointmentId,
+        cancelledBy: "CLINICIAN",
+      });
       revalidatePath("/workspace");
       revalidatePath("/workspace/patients");
       revalidatePath("/dashboard/appointments");

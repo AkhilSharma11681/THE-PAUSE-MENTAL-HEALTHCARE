@@ -5,6 +5,7 @@ import { en } from '@/lib/i18n/en';
 import { hi } from '@/lib/i18n/hi';
 import type { Dictionary, Locale } from '@/lib/i18n/types';
 import { getLocale, getDict } from '@/lib/i18n/server';
+import { TELE_MANAS_NUMBER, EMERGENCY_NUMBER } from '@/lib/helplines';
 
 export interface CrisisBarViewProps extends React.HTMLAttributes<HTMLElement> {
   dict: Dictionary;
@@ -33,10 +34,10 @@ export function CrisisBarView({ dict, locale, className, ...props }: CrisisBarVi
           <span className="sm:hidden">{s.distressPromptMobile}</span>
           <span className="hidden sm:inline">{s.distressPromptDesktop}</span>
           <a
-            href="tel:14416"
+            href={`tel:${TELE_MANAS_NUMBER}`}
             className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-1 focus-visible:outline-2 focus-visible:outline-[#FFFDF8] focus-visible:outline-offset-2 rounded-xs transition-colors"
           >
-            {s.teleManasName}14416
+            {s.teleManasName}{TELE_MANAS_NUMBER}
           </a>
           <span className="sm:hidden">{s.freePrefix}24x7{s.freeSuffixMobile}</span>
           <span className="hidden sm:inline">{s.freePrefix}24x7{s.freeSuffixDesktop}</span>
@@ -52,10 +53,10 @@ export function CrisisBarView({ dict, locale, className, ...props }: CrisisBarVi
           <span className="sm:hidden">{s.dangerPromptMobile}</span>
           <span className="hidden sm:inline">{s.dangerPromptDesktop}</span>
           <a
-            href="tel:112"
+            href={`tel:${EMERGENCY_NUMBER}`}
             className="underline font-semibold text-[#FFFDF8] hover:text-[#E2D7C3] min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-1.5 focus-visible:outline-2 focus-visible:outline-[#FFFDF8] focus-visible:outline-offset-2 rounded-xs transition-colors"
           >
-            112<span className="hidden sm:inline">.</span>
+            {EMERGENCY_NUMBER}<span className="hidden sm:inline">.</span>
           </a>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import Resend from "next-auth/providers/resend";
-import { Resend as ResendClient } from "resend";
+import { sendEmail } from "@/lib/email";
 import { db } from "@/lib/db";
 import { createCustomPrismaAdapter } from "@/modules/auth/adapter";
 import type { Role } from "@prisma/client";
@@ -34,20 +34,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw new Error("Missing process.env.AUTH_EMAIL_FROM in production environment.");
         }
 
-        const resend = new ResendClient(apiKey);
         // Plain text, no marketing, no tracking
         const text = `Sign in to THE PAUSE\n\nClick the link below to sign in. The link works for 15 minutes:\n${url}\n\nIf you did not request this link, you can safely ignore this email.`;
 
-        const { error } = await resend.emails.send({
-          from,
+        await sendEmail({
           to,
           subject: "Sign in to THE PAUSE",
           text,
         });
-
-        if (error) {
-          throw new Error(`Failed to send verification email: ${error.message}`);
-        }
       },
     }),
   ],

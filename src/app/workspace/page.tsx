@@ -183,15 +183,10 @@ export default async function WorkspacePage() {
                       {hasTodayActions && (
                         <td className="p-3 text-right">
                           {showCancel && (
-                            <div>
-                              <ClinicianCancelButton
-                                appointmentId={appt.id}
-                                strings={cancelStrings}
-                              />
-                              <p className="text-xs text-[var(--color-text-muted)] mt-1">
-                                {dict.workspace.patientNotNotified}
-                              </p>
-                            </div>
+                            <ClinicianCancelButton
+                              appointmentId={appt.id}
+                              strings={cancelStrings}
+                            />
                           )}
                         </td>
                       )}
@@ -278,15 +273,10 @@ export default async function WorkspacePage() {
                               {hasGroupActions && (
                                 <td className="p-3 text-right">
                                   {showCancel && (
-                                    <div>
-                                      <ClinicianCancelButton
-                                        appointmentId={appt.id}
-                                        strings={cancelStrings}
-                                      />
-                                      <p className="text-xs text-[var(--color-text-muted)] mt-1">
-                                        {dict.workspace.patientNotNotified}
-                                      </p>
-                                    </div>
+                                    <ClinicianCancelButton
+                                      appointmentId={appt.id}
+                                      strings={cancelStrings}
+                                    />
                                   )}
                                 </td>
                               )}

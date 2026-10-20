@@ -15,6 +15,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getDict } from "@/lib/i18n/server";
+import { notifyCancellation } from "@/lib/email/cancellation";
 
 async function getClientMetadata() {
   let ip: string | null = null;
@@ -434,7 +435,13 @@ export async function cancelBooking(
       return { success: true };
     });
 
-    revalidatePath("/dashboard/appointments");
+    if (result.success) {
+      void notifyCancellation({
+        appointmentId,
+        cancelledBy: "PATIENT",
+      });
+      revalidatePath("/dashboard/appointments");
+    }
     return result;
   } catch {
     return {

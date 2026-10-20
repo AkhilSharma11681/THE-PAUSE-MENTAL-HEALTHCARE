@@ -125,7 +125,6 @@ export const hi: Dictionary = {
     colStatus: "Status",
     colAction: "Action",
     noSessionsToday: "No sessions today.",
-    patientNotNotified: "The patient is not notified automatically yet.",
     upcomingHeading: "Upcoming",
     noUpcomingSessions: "No upcoming sessions.",
     upcomingCaption: (dateStr: string) => `Sessions on ${dateStr}`,
@@ -334,5 +333,47 @@ export const hi: Dictionary = {
     timeSuffix: "IST",
     am: "AM",
     pm: "PM",
+  },
+  emails: {
+    patientCancellation: {
+      subject: "Your session has been cancelled",
+      whoCancelled: "Your clinician had to cancel this session.",
+      viewAppointments: "View your appointments:",
+      supportText: (teleManas: string, emergency: string) =>
+        `If you need support right now, call Tele-MANAS ${teleManas} (free, 24×7). In immediate danger, call ${emergency}.`,
+      text: ({
+        dateTime,
+        url,
+        teleManas,
+        emergency,
+      }: {
+        dateTime: string;
+        url: string;
+        teleManas: string;
+        emergency: string;
+      }) =>
+        `Your clinician had to cancel this session.\n\nDate and time: ${dateTime}\n\nView your appointments: ${url}\n\nIf you need support right now, call Tele-MANAS ${teleManas} (free, 24×7). In immediate danger, call ${emergency}.`,
+      html: ({
+        dateTime,
+        url,
+        teleManas,
+        emergency,
+      }: {
+        dateTime: string;
+        url: string;
+        teleManas: string;
+        emergency: string;
+      }) =>
+        `<p>Your clinician had to cancel this session.</p><p><strong>Date and time:</strong> ${dateTime}</p><p><a href="${url}">View your appointments</a></p><p>If you need support right now, call Tele-MANAS ${teleManas} (free, 24×7). In immediate danger, call ${emergency}.</p>`,
+    },
+    clinicianCancellation: {
+      subject: "A session has been cancelled",
+      whoCancelled: "The patient cancelled this session.",
+      viewWorkspace: "View your workspace:",
+      text: ({ dateTime, url }: { dateTime: string; url: string }) =>
+        `The patient cancelled this session.\n\nDate and time: ${dateTime}\n\nView your workspace: ${url}`,
+      html: ({ dateTime, url }: { dateTime: string; url: string }) =>
+        `<p>The patient cancelled this session.</p><p><strong>Date and time:</strong> ${dateTime}</p><p><a href="${url}">View your workspace</a></p>`,
+    },
   },
 };
