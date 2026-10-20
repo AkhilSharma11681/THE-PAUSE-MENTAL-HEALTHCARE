@@ -37,6 +37,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`${fraunces.variable} ${inter.variable} ${notoSansDevanagari.variable}`}
     >
       <body className="min-h-screen flex flex-col font-body bg-[var(--color-background)] text-[var(--color-text)]">

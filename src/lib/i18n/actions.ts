@@ -5,8 +5,13 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { LOCALES, type Locale } from "./types";
+import { HINDI_PORTAL_ENABLED } from "./config";
 
 export async function setLocale(locale: Locale): Promise<void> {
+  if (!HINDI_PORTAL_ENABLED) {
+    return;
+  }
+
   if (!LOCALES.includes(locale)) {
     return;
   }

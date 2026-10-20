@@ -3,6 +3,7 @@
 import React, { useTransition } from "react";
 import { setLocale } from "@/lib/i18n/actions";
 import type { Locale } from "@/lib/i18n/types";
+import { HINDI_PORTAL_ENABLED } from "@/lib/i18n/config";
 
 interface LanguageSwitchProps {
   currentLocale: Locale;
@@ -11,6 +12,11 @@ interface LanguageSwitchProps {
 
 export function LanguageSwitch({ currentLocale, className }: LanguageSwitchProps) {
   const [isPending, startTransition] = useTransition();
+
+  if (!HINDI_PORTAL_ENABLED) {
+    return null;
+  }
+
   const otherLocale: Locale = currentLocale === "hi" ? "en" : "hi";
   const label = currentLocale === "hi" ? "English" : "हिन्दी";
   const labelLang = currentLocale === "hi" ? "en" : "hi";

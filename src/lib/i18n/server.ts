@@ -6,8 +6,13 @@ import { db } from "@/lib/db";
 import type { Locale, Dictionary } from "./types";
 import { en } from "./en";
 import { hi } from "./hi";
+import { HINDI_PORTAL_ENABLED } from "./config";
 
 export async function getLocale(): Promise<Locale> {
+  if (!HINDI_PORTAL_ENABLED) {
+    return "en";
+  }
+
   const session = await auth();
   if (session?.user?.id) {
     const user = await db.user.findUnique({

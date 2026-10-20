@@ -81,6 +81,8 @@ export default async function WorkspacePage() {
     closeDialog: dict.shell.dialog.closeAriaLabel,
   };
 
+  const hasTodayActions = today.some((appt) => canClinicianCancel(appt, now));
+
   return (
     <main
       id="main-content"
@@ -138,16 +140,18 @@ export default async function WorkspacePage() {
                 <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
                   {dict.workspace.colStatus}
                 </th>
-                <th scope="col" className="p-3 font-medium text-[var(--color-text)] text-right">
-                  {dict.workspace.colAction}
-                </th>
+                {hasTodayActions && (
+                  <th scope="col" className="p-3 font-medium text-[var(--color-text)] text-right">
+                    {dict.workspace.colAction}
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
               {today.length === 0 ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={hasTodayActions ? 5 : 4}
                     className="p-6 text-center text-[var(--color-text-muted)]"
                   >
                     {dict.workspace.noSessionsToday}
@@ -176,14 +180,21 @@ export default async function WorkspacePage() {
                           {(dict.enums.appointmentStatusClinician as Record<string, string>)[appt.status] || appt.status}
                         </span>
                       </td>
-                      <td className="p-3 text-right">
-                        {showCancel && (
-                          <ClinicianCancelButton
-                            appointmentId={appt.id}
-                            strings={cancelStrings}
-                          />
-                        )}
-                      </td>
+                      {hasTodayActions && (
+                        <td className="p-3 text-right">
+                          {showCancel && (
+                            <div>
+                              <ClinicianCancelButton
+                                appointmentId={appt.id}
+                                strings={cancelStrings}
+                              />
+                              <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                                {dict.workspace.patientNotNotified}
+                              </p>
+                            </div>
+                          )}
+                        </td>
+                      )}
                     </tr>
                   );
                 })
@@ -191,9 +202,6 @@ export default async function WorkspacePage() {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-[var(--color-text-muted)] mt-2">
-          {dict.workspace.patientNotNotified}
-        </p>
       </section>
 
       {/* Section 2: Upcoming (next 14 days) */}
@@ -210,79 +218,89 @@ export default async function WorkspacePage() {
           </div>
         ) : (
           <div className="space-y-6">
-            {Array.from(upcomingByDate.entries()).map(([dateStr, groupAppts]) => (
-              <div key={dateStr} className="space-y-2">
-                <h3 className="text-sm font-semibold text-[var(--color-text)]">
-                  {dateStr}
-                </h3>
-                <div className="w-full overflow-x-auto border border-[var(--color-border)] rounded-md bg-[var(--color-card)]">
-                  <table className="w-full text-left text-sm font-body border-collapse">
-                    <caption className="sr-only">
-                      {dict.workspace.upcomingCaption(dateStr)}
-                    </caption>
-                    <thead>
-                      <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
-                        <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          {dict.workspace.colTime}
-                        </th>
-                        <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          {dict.workspace.colPatient}
-                        </th>
-                        <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          {dict.workspace.colMode}
-                        </th>
-                        <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
-                          {dict.workspace.colStatus}
-                        </th>
-                        <th scope="col" className="p-3 font-medium text-[var(--color-text)] text-right">
-                          {dict.workspace.colAction}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {groupAppts.map((appt) => {
-                        const showCancel = canClinicianCancel(appt, now);
+            {Array.from(upcomingByDate.entries()).map(([dateStr, groupAppts]) => {
+              const hasGroupActions = groupAppts.some((appt) => canClinicianCancel(appt, now));
 
-                        return (
-                          <tr
-                            key={appt.id}
-                            className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface)] transition-colors"
-                          >
-                            <td className="p-3 font-medium text-[var(--color-text)]">
-                              {formatIstTimeOnly(appt.startsAt, dict)}
-                            </td>
-                            <td className="p-3 text-[var(--color-text)]">
-                              {appt.patientProfile.user.name}
-                            </td>
-                            <td className="p-3 text-[var(--color-text-muted)]">
-                              {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}
-                            </td>
-                            <td className="p-3 text-[var(--color-text-muted)]">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-[var(--color-border)]">
-                                {(dict.enums.appointmentStatusClinician as Record<string, string>)[appt.status] || appt.status}
-                              </span>
-                            </td>
-                            <td className="p-3 text-right">
-                              {showCancel && (
-                                <ClinicianCancelButton
-                                  appointmentId={appt.id}
-                                  strings={cancelStrings}
-                                />
+              return (
+                <div key={dateStr} className="space-y-2">
+                  <h3 className="text-sm font-semibold text-[var(--color-text)]">
+                    {dateStr}
+                  </h3>
+                  <div className="w-full overflow-x-auto border border-[var(--color-border)] rounded-md bg-[var(--color-card)]">
+                    <table className="w-full text-left text-sm font-body border-collapse">
+                      <caption className="sr-only">
+                        {dict.workspace.upcomingCaption(dateStr)}
+                      </caption>
+                      <thead>
+                        <tr className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+                          <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
+                            {dict.workspace.colTime}
+                          </th>
+                          <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
+                            {dict.workspace.colPatient}
+                          </th>
+                          <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
+                            {dict.workspace.colMode}
+                          </th>
+                          <th scope="col" className="p-3 font-medium text-[var(--color-text)]">
+                            {dict.workspace.colStatus}
+                          </th>
+                          {hasGroupActions && (
+                            <th scope="col" className="p-3 font-medium text-[var(--color-text)] text-right">
+                              {dict.workspace.colAction}
+                            </th>
+                          )}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {groupAppts.map((appt) => {
+                          const showCancel = canClinicianCancel(appt, now);
+
+                          return (
+                            <tr
+                              key={appt.id}
+                              className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface)] transition-colors"
+                            >
+                              <td className="p-3 font-medium text-[var(--color-text)]">
+                                {formatIstTimeOnly(appt.startsAt, dict)}
+                              </td>
+                              <td className="p-3 text-[var(--color-text)]">
+                                {appt.patientProfile.user.name}
+                              </td>
+                              <td className="p-3 text-[var(--color-text-muted)]">
+                                {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}
+                              </td>
+                              <td className="p-3 text-[var(--color-text-muted)]">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium border border-[var(--color-border)]">
+                                  {(dict.enums.appointmentStatusClinician as Record<string, string>)[appt.status] || appt.status}
+                                </span>
+                              </td>
+                              {hasGroupActions && (
+                                <td className="p-3 text-right">
+                                  {showCancel && (
+                                    <div>
+                                      <ClinicianCancelButton
+                                        appointmentId={appt.id}
+                                        strings={cancelStrings}
+                                      />
+                                      <p className="text-xs text-[var(--color-text-muted)] mt-1">
+                                        {dict.workspace.patientNotNotified}
+                                      </p>
+                                    </div>
+                                  )}
+                                </td>
                               )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
-        <p className="text-xs text-[var(--color-text-muted)] mt-2">
-          {dict.workspace.patientNotNotified}
-        </p>
       </section>
 
       {/* Section 3: Recent (last 14 days) */}
