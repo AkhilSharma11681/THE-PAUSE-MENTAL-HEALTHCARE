@@ -25,11 +25,21 @@ export async function sendEmail({
     return { success: false };
   }
 
+  let sendTo = to;
+  let sendSubject = subject;
+
+  const redirect = process.env.EMAIL_DEV_REDIRECT_TO?.trim();
+  if (process.env.NODE_ENV !== "production" && redirect) {
+    console.log(`[EMAIL DEV] Redirecting email for ${to} to ${redirect}: ${subject}`);
+    sendTo = redirect;
+    sendSubject = `[dev → ${to}] ${subject}`;
+  }
+
   const resend = new ResendClient(apiKey);
   const payload: Parameters<typeof resend.emails.send>[0] = {
     from,
-    to,
-    subject,
+    to: sendTo,
+    subject: sendSubject,
     text,
   };
   if (html) {

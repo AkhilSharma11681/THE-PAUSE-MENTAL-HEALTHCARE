@@ -5,19 +5,15 @@ import { createBooking } from "@/app/dashboard/actions";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 
+import type { en } from "@/lib/i18n/en";
+import type { ClientStrings } from "@/lib/i18n/client";
+
 interface SlotBookingItemProps {
   clinicianId: string;
   slotStartIso: string;
   timeLabel: string;
   isGuardian: boolean;
-  strings: {
-    modeLegend: string;
-    modeOnline: string;
-    modeInPerson: string;
-    book: string;
-    booking: string;
-    guardianViewOnly: string;
-  };
+  strings: ClientStrings<typeof en.booking>;
 }
 
 export function SlotBookingItem({

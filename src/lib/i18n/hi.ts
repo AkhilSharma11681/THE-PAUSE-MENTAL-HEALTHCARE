@@ -375,5 +375,59 @@ export const hi: Dictionary = {
       html: ({ dateTime, url }: { dateTime: string; url: string }) =>
         `<p>The patient cancelled this session.</p><p><strong>Date and time:</strong> ${dateTime}</p><p><a href="${url}">View your workspace</a></p>`,
     },
+    patientConfirmation: {
+      subject: "Your session is confirmed",
+      text: ({
+        dateTime,
+        mode,
+        url,
+        teleManas,
+        emergency,
+      }: {
+        dateTime: string;
+        mode: string;
+        url: string;
+        teleManas: string;
+        emergency: string;
+      }) =>
+        `Date and time: ${dateTime}\nMode: ${mode}\n\nView your appointments: ${url}\n\nIf you need support right now, call Tele-MANAS ${teleManas} (free, 24×7). In immediate danger, call ${emergency}.`,
+      html: ({
+        dateTime,
+        mode,
+        url,
+        teleManas,
+        emergency,
+      }: {
+        dateTime: string;
+        mode: string;
+        url: string;
+        teleManas: string;
+        emergency: string;
+      }) =>
+        `<p><strong>Date and time:</strong> ${dateTime}<br /><strong>Mode:</strong> ${mode}</p><p><a href="${url}">View your appointments</a></p><p>If you need support right now, call Tele-MANAS ${teleManas} (free, 24×7). In immediate danger, call ${emergency}.</p>`,
+    },
+    clinicianConfirmation: {
+      subject: "A session has been booked",
+      text: ({
+        dateTime,
+        mode,
+        url,
+      }: {
+        dateTime: string;
+        mode: string;
+        url: string;
+      }) =>
+        `Date and time: ${dateTime}\nMode: ${mode}\n\nView your workspace: ${url}`,
+      html: ({
+        dateTime,
+        mode,
+        url,
+      }: {
+        dateTime: string;
+        mode: string;
+        url: string;
+      }) =>
+        `<p><strong>Date and time:</strong> ${dateTime}<br /><strong>Mode:</strong> ${mode}</p><p><a href="${url}">View your workspace</a></p>`,
+    },
   },
 };

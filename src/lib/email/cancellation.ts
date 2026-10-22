@@ -15,7 +15,7 @@ export interface BuiltEmail {
   html: string;
 }
 
-function resolveAppUrl(appUrl?: string): string {
+export function resolveAppUrl(appUrl?: string): string {
   const url = appUrl || process.env.AUTH_URL || "http://localhost:3000";
   return url.replace(/\/$/, "");
 }

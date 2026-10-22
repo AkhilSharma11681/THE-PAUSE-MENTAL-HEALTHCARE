@@ -9,6 +9,7 @@ import { MIN_LEAD_MINUTES, MAX_DAYS_AHEAD } from "@/modules/booking";
 import { SlotBookingItem } from "./SlotBookingItem";
 import { getLocale, getDict } from "@/lib/i18n/server";
 import { getIstDateInfo, formatIstTime } from "@/lib/i18n/format";
+import { stringsOnly } from "@/lib/i18n/client";
 import type { ClinicianType } from "@prisma/client";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -196,7 +197,7 @@ export default async function ClinicianBookingPage({ params }: ClinicianPageProp
                       slotStartIso={slot.startsAt.toISOString()}
                       timeLabel={formatIstTime(slot.startsAt, dict)}
                       isGuardian={isGuardian}
-                      strings={dict.booking}
+                      strings={stringsOnly(dict.booking)}
                     />
                   ))}
                 </div>

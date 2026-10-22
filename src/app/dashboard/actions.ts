@@ -16,6 +16,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getDict } from "@/lib/i18n/server";
 import { notifyCancellation } from "@/lib/email/cancellation";
+import { notifyConfirmation } from "@/lib/email/confirmation";
 
 async function getClientMetadata() {
   let ip: string | null = null;
@@ -236,8 +237,9 @@ export async function createBooking(
     slotStartDate.getTime() + clinician.sessionDurationMinutes * 60 * 1000
   );
 
+  let createdAppointmentId: string | null = null;
   try {
-    await db.$transaction(
+    const createdAppt = await db.$transaction(
       async (tx) => {
         // Mark clinician's expired holds as EXPIRED
         await tx.appointment.updateMany({
@@ -330,11 +332,14 @@ export async function createBooking(
             metadata: {},
           },
         });
+
+        return appt;
       },
       {
         isolationLevel: "Serializable",
       }
     );
+    createdAppointmentId = createdAppt.id;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg === "PATIENT_CONFLICT") {
@@ -364,6 +369,10 @@ export async function createBooking(
       success: false,
       error: dict.booking.bookingError,
     };
+  }
+
+  if (createdAppointmentId) {
+    void notifyConfirmation({ appointmentId: createdAppointmentId });
   }
 
   revalidatePath("/dashboard/appointments");
