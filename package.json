@@ -2,6 +2,9 @@
   "name": "the-pause",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "DATABASE_URL=${DATABASE_URL:-postgresql://user:pass@localhost:5432/the_pause_placeholder} prisma generate && next build",
@@ -9,7 +12,7 @@
     "lint": "eslint",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:unit": "node --test tests/unit",
+    "test:unit": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test \"tests/unit/**/*.test.mjs\"",
     "postinstall": "DATABASE_URL=${DATABASE_URL:-postgresql://user:pass@localhost:5432/the_pause_placeholder} prisma generate"
   },
   "dependencies": {
