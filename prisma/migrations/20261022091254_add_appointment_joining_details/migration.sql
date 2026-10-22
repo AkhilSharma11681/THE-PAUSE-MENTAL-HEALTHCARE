@@ -1,0 +1,1 @@
+ALTER TABLE "appointments" ADD COLUMN "joinUrl" VARCHAR(2048), ADD COLUMN "venueNote" VARCHAR(300);

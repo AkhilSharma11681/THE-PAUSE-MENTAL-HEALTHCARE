@@ -5,9 +5,12 @@ import {
   groupByIstDay,
   canClinicianCancel,
 } from "@/modules/availability";
+import { formatPatientLabel } from "@/modules/patients";
 import { getLocale, getDict } from "@/lib/i18n/server";
 import { formatIstDate, formatIstTimeOnly } from "@/lib/i18n/format";
 import { ClinicianCancelButton } from "./ClinicianCancelButton";
+import { JoiningDetailsForm } from "./JoiningDetailsForm";
+import { stringsOnly } from "@/lib/i18n/client";
 
 // Language comes from a per-user cookie, so this route cannot be prerendered.
 export const instant = false;
@@ -41,13 +44,12 @@ export default async function WorkspacePage() {
           endsAt: true,
           mode: true,
           status: true,
+          joinUrl: true,
+          venueNote: true,
           patientProfile: {
             select: {
-              user: {
-                select: {
-                  name: true,
-                },
-              },
+              id: true,
+              preferredName: true,
             },
           },
         },
@@ -80,6 +82,8 @@ export default async function WorkspacePage() {
     cancelFailed: dict.workspace.cancelFailed,
     closeDialog: dict.shell.dialog.closeAriaLabel,
   };
+
+  const joiningStrings = stringsOnly(dict.joining);
 
   const hasTodayActions = today.some((appt) => canClinicianCancel(appt, now));
 
@@ -170,7 +174,13 @@ export default async function WorkspacePage() {
                         {formatIstTimeOnly(appt.startsAt, dict)}
                       </td>
                       <td className="p-3 text-[var(--color-text)]">
-                        {appt.patientProfile.user.name}
+                        {formatPatientLabel(
+                          {
+                            preferredName: appt.patientProfile.preferredName,
+                            patientProfileId: appt.patientProfile.id,
+                          },
+                          dict.workspace.unnamedPatient
+                        )}
                       </td>
                       <td className="p-3 text-[var(--color-text-muted)]">
                         {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}
@@ -183,10 +193,19 @@ export default async function WorkspacePage() {
                       {hasTodayActions && (
                         <td className="p-3 text-right">
                           {showCancel && (
-                            <ClinicianCancelButton
-                              appointmentId={appt.id}
-                              strings={cancelStrings}
-                            />
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <JoiningDetailsForm
+                                appointmentId={appt.id}
+                                mode={appt.mode}
+                                currentJoinUrl={appt.joinUrl}
+                                currentVenueNote={appt.venueNote}
+                                strings={joiningStrings}
+                              />
+                              <ClinicianCancelButton
+                                appointmentId={appt.id}
+                                strings={cancelStrings}
+                              />
+                            </div>
                           )}
                         </td>
                       )}
@@ -260,7 +279,13 @@ export default async function WorkspacePage() {
                                 {formatIstTimeOnly(appt.startsAt, dict)}
                               </td>
                               <td className="p-3 text-[var(--color-text)]">
-                                {appt.patientProfile.user.name}
+                                {formatPatientLabel(
+                                  {
+                                    preferredName: appt.patientProfile.preferredName,
+                                    patientProfileId: appt.patientProfile.id,
+                                  },
+                                  dict.workspace.unnamedPatient
+                                )}
                               </td>
                               <td className="p-3 text-[var(--color-text-muted)]">
                                 {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}
@@ -273,10 +298,19 @@ export default async function WorkspacePage() {
                               {hasGroupActions && (
                                 <td className="p-3 text-right">
                                   {showCancel && (
-                                    <ClinicianCancelButton
-                                      appointmentId={appt.id}
-                                      strings={cancelStrings}
-                                    />
+                                    <div className="inline-flex items-center justify-end gap-2">
+                                      <JoiningDetailsForm
+                                        appointmentId={appt.id}
+                                        mode={appt.mode}
+                                        currentJoinUrl={appt.joinUrl}
+                                        currentVenueNote={appt.venueNote}
+                                        strings={joiningStrings}
+                                      />
+                                      <ClinicianCancelButton
+                                        appointmentId={appt.id}
+                                        strings={cancelStrings}
+                                      />
+                                    </div>
                                   )}
                                 </td>
                               )}
@@ -340,7 +374,13 @@ export default async function WorkspacePage() {
                       {formatIstDate(appt.startsAt, dict)}, {formatIstTimeOnly(appt.startsAt, dict)}
                     </td>
                     <td className="p-3 text-[var(--color-text)]">
-                      {appt.patientProfile.user.name}
+                      {formatPatientLabel(
+                        {
+                          preferredName: appt.patientProfile.preferredName,
+                          patientProfileId: appt.patientProfile.id,
+                        },
+                        dict.workspace.unnamedPatient
+                      )}
                     </td>
                     <td className="p-3 text-[var(--color-text-muted)]">
                       {(dict.enums.appointmentMode as Record<string, string>)[appt.mode] || appt.mode}

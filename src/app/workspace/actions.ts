@@ -7,6 +7,8 @@ import { rulesOverlap } from "@/modules/availability";
 import { revalidatePath } from "next/cache";
 import { getDict } from "@/lib/i18n/server";
 import { notifyCancellation } from "@/lib/email/cancellation";
+import { AppointmentMode } from "@prisma/client";
+import { parseJoiningDetails } from "@/modules/appointments/joining-details";
 
 const timeStringSchema = z
   .string()
@@ -277,4 +279,100 @@ export async function cancelByClinician(
     return { success: false, error: dict.workspace.cancelError };
   }
 }
+
+const setJoiningDetailsSchema = z
+  .object({
+    appointmentId: z.string().min(1).max(100),
+    mode: z.nativeEnum(AppointmentMode),
+    joinUrl: z.string().optional(),
+    venueNote: z.string().optional(),
+  })
+  .strict();
+
+export async function setJoiningDetails(
+  formData: FormData
+): Promise<{ success: boolean; error?: string }> {
+  const user = await requireRole(["CLINICIAN"]);
+  const dict = await getDict();
+
+  const clinicianProfile = await db.clinicianProfile.findUnique({
+    where: { userId: user.id, deletedAt: null },
+    select: { id: true },
+  });
+
+  if (!clinicianProfile) {
+    return { success: false, error: dict.workspace.clinicianProfileNotFound };
+  }
+
+  const raw = {
+    appointmentId:
+      typeof formData.get("appointmentId") === "string"
+        ? formData.get("appointmentId")
+        : undefined,
+    mode:
+      typeof formData.get("mode") === "string"
+        ? formData.get("mode")
+        : undefined,
+    joinUrl:
+      typeof formData.get("joinUrl") === "string"
+        ? (formData.get("joinUrl") as string)
+        : undefined,
+    venueNote:
+      typeof formData.get("venueNote") === "string"
+        ? (formData.get("venueNote") as string)
+        : undefined,
+  };
+
+  const parsed = setJoiningDetailsSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { success: false, error: dict.joining.invalidInput };
+  }
+
+  const { appointmentId, mode, joinUrl, venueNote } = parsed.data;
+
+  const parsedDetails = parseJoiningDetails({
+    joinUrl,
+    venueNote,
+    mode,
+  });
+
+  if (!parsedDetails.ok) {
+    const errorMap: Record<
+      "invalid_url" | "url_too_long" | "note_too_long" | "missing",
+      string
+    > = {
+      invalid_url: dict.joining.invalidUrl,
+      url_too_long: dict.joining.urlTooLong,
+      note_too_long: dict.joining.noteTooLong,
+      missing: dict.joining.missing,
+    };
+    return { success: false, error: errorMap[parsedDetails.error] };
+  }
+
+  try {
+    const result = await db.appointment.updateMany({
+      where: {
+        id: appointmentId,
+        clinicianProfileId: clinicianProfile.id,
+        status: "CONFIRMED",
+        endsAt: { gt: new Date() },
+      },
+      data: {
+        joinUrl: parsedDetails.value.joinUrl,
+        venueNote: parsedDetails.value.venueNote,
+      },
+    });
+
+    if (result.count !== 1) {
+      return { success: false, error: dict.joining.notEditable };
+    }
+
+    revalidatePath("/workspace");
+    revalidatePath("/dashboard/appointments");
+    return { success: true };
+  } catch {
+    return { success: false, error: dict.joining.saveError };
+  }
+}
+
 

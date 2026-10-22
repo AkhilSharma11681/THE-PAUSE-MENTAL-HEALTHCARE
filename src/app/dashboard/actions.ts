@@ -4,7 +4,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireRole } from "@/modules/auth";
 import { generateSlots } from "@/modules/availability";
-import { isAdult } from "@/modules/patients";
+import { isAdult, parsePreferredName } from "@/modules/patients";
 import {
   MIN_LEAD_MINUTES,
   MAX_DAYS_AHEAD,
@@ -36,6 +36,7 @@ const profileSchema = z
   .object({
     dateOfBirth: z.string().min(1, "Date of birth is required"),
     city: z.string().trim().max(100).optional(),
+    preferredName: z.string().optional(),
   })
   .strict();
 
@@ -48,6 +49,7 @@ export async function savePatientProfile(
   const raw = {
     dateOfBirth: formData.get("dateOfBirth"),
     city: formData.get("city")?.toString() || undefined,
+    preferredName: formData.get("preferredName")?.toString() || undefined,
   };
 
   const parsed = profileSchema.safeParse(raw);
@@ -55,7 +57,17 @@ export async function savePatientProfile(
     return { success: false, error: dict.profile.invalidProfileData };
   }
 
-  const { dateOfBirth, city } = parsed.data;
+  const { dateOfBirth, city, preferredName: rawPreferredName } = parsed.data;
+
+  const preferredNameResult = parsePreferredName(rawPreferredName);
+  if (!preferredNameResult.ok) {
+    if (preferredNameResult.error === "too_long") {
+      return { success: false, error: dict.profile.preferredNameTooLong };
+    }
+    return { success: false, error: dict.profile.preferredNameInvalidChars };
+  }
+  const preferredName = preferredNameResult.value;
+
   const dobDate = new Date(`${dateOfBirth}T00:00:00.000Z`);
 
   if (isNaN(dobDate.getTime())) {
@@ -77,11 +89,13 @@ export async function savePatientProfile(
   await db.patientProfile.upsert({
     where: { userId: user.id },
     update: {
+      preferredName,
       dateOfBirth: dobDate,
       city: city && city.length > 0 ? city : null,
     },
     create: {
       userId: user.id,
+      preferredName,
       dateOfBirth: dobDate,
       city: city && city.length > 0 ? city : null,
     },

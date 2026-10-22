@@ -161,6 +161,8 @@ export interface PatientAppointmentInput {
   startsAt: Date;
   status: string;
   patientProfile?: {
+    id?: string;
+    preferredName?: string | null;
     user?: {
       name?: string | null;
     } | null;
@@ -170,6 +172,7 @@ export interface PatientAppointmentInput {
 
 export interface PatientSummary {
   patientProfileId: string;
+  preferredName: string | null;
   name: string;
   sessionsCount: number;
   lastSessionDate: Date | null;
@@ -186,6 +189,7 @@ export function summarizePatients(
   const byPatient = new Map<
     string,
     {
+      preferredName: string | null;
       name: string;
       patientProfileId: string;
       sessionsCount: number;
@@ -196,12 +200,17 @@ export function summarizePatients(
 
   for (const appt of appointments) {
     const pid = appt.patientProfileId;
+    const preferredName = appt.patientProfile?.preferredName ?? null;
     const patientName =
-      appt.patientProfile?.user?.name || appt.patientName || "Unknown";
+      preferredName ||
+      appt.patientProfile?.user?.name ||
+      appt.patientName ||
+      "Unknown";
 
     let record = byPatient.get(pid);
     if (!record) {
       record = {
+        preferredName,
         name: patientName,
         patientProfileId: pid,
         sessionsCount: 0,
@@ -209,6 +218,13 @@ export function summarizePatients(
         nextSessionDate: null,
       };
       byPatient.set(pid, record);
+    } else {
+      if (!record.preferredName && preferredName) {
+        record.preferredName = preferredName;
+      }
+      if (record.name === "Unknown" && patientName !== "Unknown") {
+        record.name = patientName;
+      }
     }
 
     const startsAt =
@@ -240,6 +256,7 @@ export function summarizePatients(
 
   const summaries: PatientSummary[] = Array.from(byPatient.values()).map((r) => ({
     patientProfileId: r.patientProfileId,
+    preferredName: r.preferredName,
     name: r.name,
     sessionsCount: r.sessionsCount,
     lastSessionDate: r.lastSessionDate,

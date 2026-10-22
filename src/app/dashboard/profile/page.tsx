@@ -3,6 +3,7 @@ import { requireRole } from "@/modules/auth";
 import { db } from "@/lib/db";
 import { isAdult } from "@/modules/patients";
 import { ProfileForm } from "./ProfileForm";
+import { stringsOnly } from "@/lib/i18n/client";
 
 import { getLocale, getDict } from "@/lib/i18n/server";
 
@@ -51,6 +52,7 @@ export default async function ProfilePage() {
     select: {
       dateOfBirth: true,
       city: true,
+      preferredName: true,
     },
   });
 
@@ -68,6 +70,7 @@ export default async function ProfilePage() {
     ? formatDobForInput(patientProfile.dateOfBirth)
     : "";
   const initialCity = patientProfile?.city || "";
+  const initialPreferredName = patientProfile?.preferredName || "";
 
   return (
     <main id="main-content" lang={locale} className="max-w-xl mx-auto px-4 sm:px-6 py-12 w-full">
@@ -77,16 +80,21 @@ export default async function ProfilePage() {
       <ProfileForm
         initialDob={initialDob}
         initialCity={initialCity}
-        strings={{
+        initialPreferredName={initialPreferredName}
+        strings={stringsOnly({
           dobLabel: dict.profile.dobLabel,
           dobHint: dict.profile.dobHint,
           cityLabel: dict.profile.cityLabel,
           cityHint: dict.profile.cityHint,
+          preferredNameLabel: dict.profile.preferredNameLabel,
+          preferredNameHint: dict.profile.preferredNameHint,
+          preferredNameTooLong: dict.profile.preferredNameTooLong,
+          preferredNameInvalidChars: dict.profile.preferredNameInvalidChars,
           saveProfile: dict.profile.saveProfile,
           saving: dict.profile.saving,
           saved: dict.profile.saved,
           failedToSave: dict.profile.failedToSave,
-        }}
+        })}
       />
     </main>
   );

@@ -59,6 +59,11 @@ export const hi: Dictionary = {
     invalidDob: "Invalid date of birth.",
     dobPast: "Date of birth must be in the past.",
     dobAfter1900: "Date of birth must be after 1900.",
+    preferredNameLabel: "Preferred name (optional)",
+    preferredNameHint:
+      "Shown to your clinician instead of your email. Use any name you are comfortable with.",
+    preferredNameTooLong: "Preferred name must not exceed 60 characters.",
+    preferredNameInvalidChars: "Preferred name contains invalid characters.",
   },
   booking: {
     title: "Book Session — THE PAUSE",
@@ -101,7 +106,6 @@ export const hi: Dictionary = {
     colStatus: "Status",
     colActions: "Actions",
     noAppointments: "No appointments.",
-    joiningDetailsPlaceholder: "[Joining details to be added]",
     cancel: "Cancel",
     cancelling: "Cancelling...",
     cancelFailed: "Unable to cancel appointment.",
@@ -143,6 +147,7 @@ export const hi: Dictionary = {
     appointmentNotFound: "Appointment not found.",
     onlyFutureCanBeCancelled: "Only future confirmed sessions can be cancelled.",
     cancelError: "Unable to cancel. Please try again.",
+    unnamedPatient: "Patient",
   },
   patients: {
     backToToday: "← Back to Today",
@@ -155,6 +160,7 @@ export const hi: Dictionary = {
     noPatients: "No patients yet.",
     nameUnknown: "Unknown",
     none: "None",
+    unnamedPatient: "Patient",
   },
   availability: {
     backToToday: "← Back to Today",
@@ -429,5 +435,31 @@ export const hi: Dictionary = {
       }) =>
         `<p><strong>Date and time:</strong> ${dateTime}<br /><strong>Mode:</strong> ${mode}</p><p><a href="${url}">View your workspace</a></p>`,
     },
+  },
+  joining: {
+    addDetails: "Add joining details",
+    editDetails: "Edit joining details",
+    dialogTitle: "Session joining details",
+    dialogDescription:
+      "Add or update the joining details that will be shown to the patient.",
+    joinUrlLabel: "Session link",
+    joinUrlHint: "Must be a secure https:// link (up to 2048 characters).",
+    venueNoteLabel: "Venue note",
+    venueNoteHint:
+      "Address or instructions for the patient (up to 300 characters).",
+    save: "Save",
+    saving: "Saving...",
+    cancel: "Cancel",
+    closeDialog: "Close dialog",
+    joinSession: "Join session",
+    emptyState: "Your clinician will add joining details before the session.",
+    invalidUrl: "Please provide a valid https:// link with no credentials.",
+    urlTooLong: "Joining link must not exceed 2048 characters.",
+    noteTooLong: "Venue note must not exceed 300 characters.",
+    missing: "Please provide joining details.",
+    notEditable: "Session is not editable or has already ended.",
+    invalidInput: "Invalid input provided.",
+    saveError: "Unable to save joining details. Please try again.",
+    saveFailed: "Unable to save joining details.",
   },
 };

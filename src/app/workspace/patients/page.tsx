@@ -2,6 +2,7 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireRole } from "@/modules/auth";
 import { summarizePatients } from "@/modules/availability";
+import { formatPatientLabel } from "@/modules/patients";
 import { getLocale, getDict } from "@/lib/i18n/server";
 import { formatIstDate } from "@/lib/i18n/format";
 
@@ -30,11 +31,8 @@ export default async function WorkspacePatientsPage() {
           status: true,
           patientProfile: {
             select: {
-              user: {
-                select: {
-                  name: true,
-                },
-              },
+              id: true,
+              preferredName: true,
             },
           },
         },
@@ -99,7 +97,13 @@ export default async function WorkspacePatientsPage() {
                   className="border-b border-[var(--color-border)] last:border-b-0 hover:bg-[var(--color-surface)] transition-colors"
                 >
                   <td className="p-3 font-medium text-[var(--color-text)]">
-                    {p.name === "Unknown" ? dict.patients.nameUnknown : p.name}
+                    {formatPatientLabel(
+                      {
+                        preferredName: p.preferredName,
+                        patientProfileId: p.patientProfileId,
+                      },
+                      dict.workspace.unnamedPatient
+                    )}
                   </td>
                   <td className="p-3 text-[var(--color-text-muted)]">
                     {p.sessionsCount}

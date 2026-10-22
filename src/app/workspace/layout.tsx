@@ -22,12 +22,12 @@ export default async function WorkspaceLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const user = await requireRole(["CLINICIAN"]);
+  const clinician = await requireRole(["CLINICIAN"]);
   const locale = await getLocale();
 
   return (
     <div lang={locale} className="min-h-full flex flex-col flex-1">
-      <AppHeader userEmail={user.email} />
+      <AppHeader userEmail={clinician.email} />
       {children}
     </div>
   );

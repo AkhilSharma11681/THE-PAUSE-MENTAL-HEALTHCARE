@@ -58,6 +58,8 @@ export default async function PatientAppointmentsPage({
     endsAt: Date;
     mode: string;
     status: string;
+    joinUrl: string | null;
+    venueNote: string | null;
     clinicianProfile: {
       user: {
         name: string;
@@ -82,6 +84,8 @@ export default async function PatientAppointmentsPage({
           endsAt: true,
           mode: true,
           status: true,
+          joinUrl: true,
+          venueNote: true,
           clinicianProfile: {
             select: {
               user: {
@@ -150,14 +154,29 @@ export default async function PatientAppointmentsPage({
               appointments.map((appt) => {
                 const isFutureConfirmed =
                   appt.status === "CONFIRMED" && appt.startsAt > now;
+                const isConfirmedNotEnded =
+                  appt.status === "CONFIRMED" && appt.endsAt > now;
 
                 return (
                   <tr key={appt.id}>
                     <td className="px-4 py-3 align-top whitespace-nowrap">
                       <div>{formatIstDateTime(appt.startsAt, dict)}</div>
-                      {appt.status === "CONFIRMED" && (
+                      {isConfirmedNotEnded && (
                         <div className="text-xs text-[var(--color-text-muted)] mt-1">
-                          {dict.appointments.joiningDetailsPlaceholder}
+                          {appt.joinUrl ? (
+                            <a
+                              href={appt.joinUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[var(--color-primary)] hover:underline"
+                            >
+                              {dict.joining.joinSession}
+                            </a>
+                          ) : appt.venueNote ? (
+                            <span>{appt.venueNote}</span>
+                          ) : (
+                            <span>{dict.joining.emptyState}</span>
+                          )}
                         </div>
                       )}
                     </td>
